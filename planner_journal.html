@@ -1,0 +1,2498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+
+  <!-- PWA & Mobile Homescreen App Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Planner & Journal" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#faf8f5" />
+  <title>Planner & Journal</title>
+
+  <!-- Google Fonts: Inter & Lora -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            serif: ['Lora', 'Georgia', 'serif'],
+          },
+          colors: {
+            a5: {
+              bg: '#faf8f5',
+              card: '#ffffff',
+              subtle: '#f2eee7',
+              ink: '#2c2a29',
+              muted: '#6e6a66',
+              border: '#d8d2c7',
+              accent: '#c85a32',
+              accentSoft: '#fbece6',
+              sage: '#3b6e52',
+              sageSoft: '#e7f2ec'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Base A5 Paper Aesthetic & Mobile Viewport Protection */
+    html, body {
+      background-color: #faf8f5;
+      color: #2c2a29;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+
+    /* Enforce >= 16px on inputs/selects/textareas to eliminate iOS Safari auto-zoom */
+    input, textarea, select {
+      font-size: 16px !important;
+    }
+
+    /* Crisp A5 Booklet Card Styling */
+    .a5-card {
+      background-color: #ffffff;
+      border: 1.5px solid #2c2a29;
+      box-shadow: 3px 3px 0px rgba(44, 42, 41, 0.12);
+    }
+
+    .a5-section-header {
+      background-color: #2c2a29;
+      color: #faf8f5;
+      letter-spacing: 0.06em;
+    }
+
+    /* Hide number input spin buttons for clean matrix cells */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Safe area spacing for bottom navigation & notched phones */
+    .pb-safe {
+      padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+    }
+    .bottom-nav-safe {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-[#fbece6]">
+
+  <!-- Sticky Top Booklet Header & Date Switcher -->
+  <header class="sticky top-0 z-30 bg-[#faf8f5]/95 backdrop-blur-md border-b-2 border-a5-ink px-3.5 pt-3 pb-2.5">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-a5-ink text-[#faf8f5] flex items-center justify-center font-serif font-bold text-sm shadow-xs">
+          P&amp;J
+        </div>
+        <div>
+          <span class="block text-[10px] font-extrabold uppercase tracking-widest text-a5-accent leading-none mb-0.5">
+            Planner &amp; Journal
+          </span>
+          <h1 id="spread-banner" class="font-serif text-base sm:text-lg font-bold tracking-tight text-a5-ink leading-tight">
+            DAILY ACTION & WELLNESS
+          </h1>
+          <div class="flex items-center gap-2 text-xs">
+            <span id="save-indicator" class="inline-flex items-center gap-1 font-semibold text-a5-sage">
+              <span class="w-2 h-2 rounded-full bg-a5-sage"></span>
+              Saved offline
+            </span>
+            <span class="text-a5-muted">•</span>
+            <span id="spread-sub-label" class="text-a5-muted font-medium">Daily Spread</span>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-today" type="button" class="min-h-[44px] px-3.5 rounded-xl bg-a5-accent text-white font-bold text-xs uppercase tracking-wider active:scale-95 transition shadow-xs">
+        Today
+      </button>
+    </div>
+
+    <!-- Date / Week / Month Navigation Bar -->
+    <div class="max-w-xl mx-auto mt-2.5 flex items-center justify-between bg-white border-[1.5px] border-a5-ink rounded-xl p-1">
+      <button id="btn-prev" type="button" aria-label="Previous period" class="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-a5-subtle active:scale-95 text-a5-ink transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+
+      <label class="relative flex-1 flex flex-col items-center justify-center min-h-[44px] cursor-pointer px-2 rounded-lg hover:bg-a5-subtle/70 transition">
+        <span id="nav-period-title" class="text-sm sm:text-base font-extrabold text-a5-ink text-center leading-tight">Sun, Dec 13, 2026</span>
+        <span id="nav-period-hint" class="text-[11px] font-semibold uppercase tracking-wider text-a5-accent">Tap to pick date</span>
+        <input id="native-picker" type="date" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" aria-label="Select date" />
+      </label>
+
+      <button id="btn-next" type="button" aria-label="Next period" class="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-a5-subtle active:scale-95 text-a5-ink transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Planner Spread Container -->
+  <main id="app-main" class="flex-1 w-full max-w-xl mx-auto px-3.5 pt-4 pb-safe space-y-4">
+    <!-- Active spread renders dynamically -->
+  </main>
+
+  <!-- Sticky Bottom Tab Bar: Daily | Weekly | Monthly | Backup/Data -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#faf8f5]/95 backdrop-blur-md border-t-2 border-a5-ink bottom-nav-safe">
+    <div class="max-w-xl mx-auto grid grid-cols-4 gap-1 p-1.5">
+      <button data-tab="daily" type="button" class="nav-tab min-h-[50px] flex flex-col items-center justify-center rounded-xl font-bold text-[11px] uppercase tracking-wider gap-0.5 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <span>Daily</span>
+      </button>
+
+      <button data-tab="weekly" type="button" class="nav-tab min-h-[50px] flex flex-col items-center justify-center rounded-xl font-bold text-[11px] uppercase tracking-wider gap-0.5 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <span>Weekly</span>
+      </button>
+
+      <button data-tab="monthly" type="button" class="nav-tab min-h-[50px] flex flex-col items-center justify-center rounded-xl font-bold text-[11px] uppercase tracking-wider gap-0.5 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span>Monthly</span>
+      </button>
+
+      <button data-tab="backup" type="button" class="nav-tab min-h-[50px] flex flex-col items-center justify-center rounded-xl font-bold text-[11px] uppercase tracking-wider gap-0.5 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+        <span>Backup</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 bg-a5-ink text-[#faf8f5] text-xs font-bold px-4 py-2.5 rounded-full shadow-lg border border-white/20">
+    Saved
+  </div>
+
+  <!-- Floating Thumb-Friendly Gemini AI Trigger Button -->
+  <button id="btn-open-ai" type="button" aria-label="Open Gemini AI Assistant"
+    style="bottom: calc(5.25rem + env(safe-area-inset-bottom));"
+    class="fixed right-4 z-30 min-h-[52px] px-4 rounded-full bg-a5-ink text-[#faf8f5] border-2 border-[#faf8f5] shadow-xl flex items-center gap-2 font-extrabold text-xs uppercase tracking-wider active:scale-95 transition">
+    <span class="text-base leading-none">✨</span>
+    <span>Gemini AI</span>
+  </button>
+
+  <!-- Gemini AI Slide-Up Mobile Chat Drawer -->
+  <div id="ai-drawer-backdrop" class="fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px] hidden opacity-0 transition-opacity duration-200"></div>
+
+  <aside id="ai-drawer" aria-hidden="true"
+    style="padding-bottom: env(safe-area-inset-bottom);"
+    class="fixed inset-x-0 bottom-0 z-50 max-w-xl mx-auto bg-[#faf8f5] border-t-2 border-x-2 border-a5-ink rounded-t-3xl shadow-2xl transform translate-y-full transition-transform duration-300 flex flex-col max-h-[86vh]">
+    <!-- Drawer Header -->
+    <div class="px-4 py-3 bg-a5-ink text-[#faf8f5] rounded-t-[22px] flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-full bg-a5-accent text-white flex items-center justify-center text-sm font-bold">✨</div>
+        <div>
+          <h2 class="text-sm font-extrabold tracking-wide leading-tight">Gemini Planner Copilot</h2>
+          <p id="ai-context-badge" class="text-[11px] text-stone-300 font-medium">Context: Daily Spread</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-ai-settings" type="button" aria-label="API Key Settings"
+          class="min-h-[40px] min-w-[40px] rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm transition" title="Gemini API Key Settings">
+          ⚙️
+        </button>
+        <button id="btn-close-ai" type="button" aria-label="Close AI Drawer"
+          class="min-h-[40px] min-w-[40px] rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm font-bold transition">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible API Key Settings Panel -->
+    <div id="ai-settings-panel" class="hidden bg-a5-subtle border-b border-a5-border p-3.5 space-y-2.5 shrink-0">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-a5-ink">Gemini API Key (Optional in Canvas)</span>
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[11px] font-bold text-a5-accent underline">Get Free Key →</a>
+      </div>
+      <p class="text-[11px] text-a5-muted leading-snug">
+        Leave blank if running inside Canvas preview. If hosted standalone on Netlify/Tiiny.host, paste your Gemini API key below (stored privately in <code class="font-mono">localStorage</code>).
+      </p>
+      <div class="flex items-center gap-2">
+        <input id="input-gemini-key" type="password" placeholder="AIzaSy..."
+          class="flex-1 min-h-[44px] rounded-xl bg-white border border-a5-border px-3 font-mono text-sm outline-none focus:border-a5-ink" />
+        <button id="btn-save-gemini-key" type="button"
+          class="min-h-[44px] px-4 rounded-xl bg-a5-sage text-white font-bold text-xs uppercase tracking-wider active:scale-95 transition">
+          Save
+        </button>
+      </div>
+    </div>
+
+    <!-- Chat Messages Container -->
+    <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-3.5 space-y-3 min-h-[200px]">
+      <!-- Messages render dynamically -->
+    </div>
+
+    <!-- Quick-Tap Travel & Planner Prompt Chips -->
+    <div id="ai-quick-chips" class="px-3.5 py-2 border-t border-a5-border bg-white/70 flex items-center gap-1.5 overflow-x-auto shrink-0">
+      <button type="button" data-ai-prompt="Log 7.5 hours of sleep, 8 glasses of water, and Clean nutrition today."
+        class="shrink-0 min-h-[36px] px-3 rounded-full bg-a5-subtle hover:bg-a5-accentSoft border border-a5-border text-xs font-semibold text-a5-ink transition">
+        💧 Log Vitals
+      </button>
+      <button type="button" data-ai-prompt="Add 'Confirm hotel & flight check-in' and 'Pack power bank' to my to-do list."
+        class="shrink-0 min-h-[36px] px-3 rounded-full bg-a5-subtle hover:bg-a5-accentSoft border border-a5-border text-xs font-semibold text-a5-ink transition">
+        ✅ Travel To-Dos
+      </button>
+      <button type="button" data-ai-prompt="Rate my day Work 8, Health 8, Knowledge 9 and write a positive evening reflection."
+        class="shrink-0 min-h-[36px] px-3 rounded-full bg-a5-subtle hover:bg-a5-accentSoft border border-a5-border text-xs font-semibold text-a5-ink transition">
+        ⭐ Rate & Reflect
+      </button>
+      <button type="button" data-ai-prompt="Set my top 3 weekly non-negotiables for deep work, daily movement, and reading."
+        class="shrink-0 min-h-[36px] px-3 rounded-full bg-a5-subtle hover:bg-a5-accentSoft border border-a5-border text-xs font-semibold text-a5-ink transition">
+        📅 Weekly Top 3
+      </button>
+    </div>
+
+    <!-- Prompt Input Form -->
+    <form id="ai-chat-form" class="p-3 bg-white border-t border-a5-border flex items-end gap-2 shrink-0">
+      <textarea id="ai-prompt-input" rows="1" placeholder="Tell Gemini what to fill or update..."
+        class="flex-1 min-h-[46px] max-h-28 rounded-2xl bg-a5-subtle/60 border-[1.5px] border-a5-ink px-3.5 py-2.5 outline-none focus:bg-white resize-none leading-snug"></textarea>
+      <button id="ai-send-btn" type="submit" aria-label="Send prompt to Gemini"
+        class="min-h-[46px] min-w-[52px] rounded-2xl bg-a5-accent text-white font-extrabold text-sm flex items-center justify-center shadow-xs active:scale-95 transition shrink-0">
+        ➤
+      </button>
+    </form>
+  </aside>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. PWA MANIFEST, APPLE TOUCH ICON & INLINE SERVICE WORKER
+     * =========================================================================
+     */
+    (function registerPWA() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+          <rect width="512" height="512" rx="108" fill="#2c2a29"/>
+          <rect x="86" y="72" width="340" height="368" rx="28" fill="#faf8f5"/>
+          <rect x="86" y="72" width="36" height="368" fill="#c85a32"/>
+          <line x1="158" y1="154" x2="382" y2="154" stroke="#2c2a29" stroke-width="22" stroke-linecap="round"/>
+          <line x1="158" y1="224" x2="382" y2="224" stroke="#6e6a66" stroke-width="16" stroke-linecap="round"/>
+          <line x1="158" y1="286" x2="330" y2="286" stroke="#6e6a66" stroke-width="16" stroke-linecap="round"/>
+          <line x1="158" y1="348" x2="290" y2="348" stroke="#c85a32" stroke-width="16" stroke-linecap="round"/>
+        </svg>`;
+        const iconUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = iconUri;
+        document.head.appendChild(appleIcon);
+
+        const manifestObj = {
+          name: 'Planner & Journal',
+          short_name: 'Planner & Journal',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#faf8f5',
+          theme_color: '#faf8f5',
+          icons: [{ src: iconUri, sizes: '512x512', type: 'image/svg+xml' }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(manifestLink);
+
+        // Register inline Service Worker when served over HTTPS or localhost for full offline support
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+          const swCode = `
+            const CACHE_NAME = 'a5-booklet-planner-v1';
+            self.addEventListener('install', (e) => {
+              self.skipWaiting();
+              e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(['./'])));
+            });
+            self.addEventListener('activate', (e) => {
+              e.waitUntil(clients.claim());
+            });
+            self.addEventListener('fetch', (e) => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(
+                caches.match(e.request).then((cached) => {
+                  const networkFetch = fetch(e.request).then((res) => {
+                    if (res && res.status === 200 && res.type === 'basic') {
+                      const clone = res.clone();
+                      caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
+                    }
+                    return res;
+                  }).catch(() => cached);
+                  return cached || networkFetch;
+                })
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+      } catch (e) {
+        console.warn('PWA setup notice:', e);
+      }
+    })();
+
+    /**
+     * =========================================================================
+     * 2. STATE & PERSISTENT LOCALSTORAGE ENGINE
+     * =========================================================================
+     */
+    const STORAGE_KEY = 'a5_booklet_planner_data_v1';
+
+    const appState = {
+      activeTab: 'daily', // 'daily' | 'weekly' | 'monthly' | 'backup'
+      currentDate: new Date(),
+      selectedMonthDay: null, // Day number (1..31) selected on Monthly calendar grid
+      entries: {} // Keyed by 'YYYY-MM-DD', 'W-YYYY-MM-DD' (Monday), and 'M-YYYY-MM'
+    };
+
+    function loadEntries() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            appState.entries = parsed;
+          }
+        }
+      } catch (err) {
+        console.error('Error loading storage:', err);
+      }
+    }
+
+    let saveTimer = null;
+    function saveEntries() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState.entries));
+        const ind = document.getElementById('save-indicator');
+        if (ind) {
+          ind.innerHTML = `<span class="w-2 h-2 rounded-full bg-a5-accent animate-ping"></span> Saving...`;
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(() => {
+            ind.innerHTML = `<span class="w-2 h-2 rounded-full bg-a5-sage"></span> Saved offline`;
+          }, 400);
+        }
+      } catch (err) {
+        console.error('Error saving storage:', err);
+        showToast('Storage full or restricted');
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', '-translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', '-translate-y-2');
+      }, 2400);
+    }
+
+    function esc(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * =========================================================================
+     * 3. DATE, MONDAY-WEEK & MONTH KEY HELPERS
+     * =========================================================================
+     */
+    function toDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    // Returns Monday Date object of the week containing `date`
+    function getMondayOfWeek(date) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      const day = d.getDay(); // 0 (Sun) .. 6 (Sat)
+      const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+      return new Date(d.setDate(diff));
+    }
+
+    function toWeekKey(date) {
+      return `W-${toDateKey(getMondayOfWeek(date))}`;
+    }
+
+    function toMonthKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      return `M-${y}-${m}`;
+    }
+
+    function toYearMonth(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    /**
+     * =========================================================================
+     * 4. DATA INITIALIZERS MATCHING EXACT A5 BOOKLET PDF SECTIONS
+     * =========================================================================
+     */
+    function ensureDaily(dateKey) {
+      if (!appState.entries[dateKey]) {
+        appState.entries[dateKey] = {
+          type: 'daily',
+          mood: '',
+          focusBlocks: [false, false, false, false, false, false],
+          mustDo: '',
+          peakFocusWindow: '',
+          distractionsAvoided: false,
+          todos: [
+            { text: '', status: 'open' }, // 'open' [ ] | 'migrated' [>] | 'done' [x] | 'dropped' [-]
+            { text: '', status: 'open' },
+            { text: '', status: 'open' },
+            { text: '', status: 'open' }
+          ],
+          gym: {
+            split: '',
+            details: '',
+            effort: 0 // 1..5
+          },
+          vitals: {
+            water: 0, // 0..8 glasses (~3L)
+            sleepHrs: '',
+            meditationMins: '',
+            nutrition: '', // 'Clean' | 'Balanced' | 'Off-plan'
+            nutritionNotes: ''
+          },
+          highlights: ['', '', ''],
+          journal: '',
+          learnt: '',
+          reflection: {
+            wentWell: '',
+            improveTomorrow: ''
+          },
+          ratings: {
+            work: 0,      // 1..10
+            health: 0,    // 1..10
+            knowledge: 0  // 1..10
+          }
+        };
+      }
+      return appState.entries[dateKey];
+    }
+
+    function ensureWeekly(weekKey) {
+      if (!appState.entries[weekKey]) {
+        appState.entries[weekKey] = {
+          type: 'weekly',
+          manualAvgRating: '',
+          nonNegotiables: [
+            { text: '', done: false },
+            { text: '', done: false },
+            { text: '', done: false }
+          ],
+          matrix: {
+            gym: [false, false, false, false, false, false, false],
+            cleanFood: [false, false, false, false, false, false, false],
+            meditationSleep: [false, false, false, false, false, false, false],
+            focusBlocks: ['', '', '', '', '', '', ''],
+            workScore: ['', '', '', '', '', '', ''],
+            healthScore: ['', '', '', '', '', '', ''],
+            knowledgeScore: ['', '', '', '', '', '', '']
+          },
+          masterTodos: [
+            { text: '', status: 'open' }, // 'open' [ ] | 'migrated' [>] | 'done' [x]
+            { text: '', status: 'open' },
+            { text: '', status: 'open' },
+            { text: '', status: 'open' }
+          ],
+          highlights: ['', '', ''],
+          gymSummary: {
+            workoutsCompleted: '',
+            prsGains: ''
+          },
+          learnt: '',
+          reflection: {
+            workedWell: '',
+            lostFocus: '',
+            adjustment: ''
+          }
+        };
+      }
+      return appState.entries[weekKey];
+    }
+
+    function ensureMonthly(monthKey) {
+      if (!appState.entries[monthKey]) {
+        appState.entries[monthKey] = {
+          type: 'monthly',
+          theme: '',
+          dayNotes: {}, // { "1": "Flight to Tokyo", ... }
+          keyDates: [
+            { date: '', text: '', done: false },
+            { date: '', text: '', done: false },
+            { date: '', text: '', done: false }
+          ],
+          goals: [
+            { domain: 'Work', target: '', done: false },
+            { domain: 'Health / Gym', target: '', done: false },
+            { domain: 'Knowledge', target: '', done: false }
+          ],
+          habits: {
+            gym: Array(31).fill(false),
+            diet: Array(31).fill(false),
+            sleep: Array(31).fill(false),
+            study: Array(31).fill(false)
+          },
+          knowledgeBank: '',
+          review: {
+            biggestWin: '',
+            keyLesson: '',
+            nextMonthShift: ''
+          }
+        };
+      }
+      return appState.entries[monthKey];
+    }
+
+    /**
+     * =========================================================================
+     * 5. BULLET JOURNAL STATUS HELPERS
+     * =========================================================================
+     */
+    const DAILY_STATUS_ORDER = ['open', 'migrated', 'done', 'dropped'];
+    const WEEKLY_STATUS_ORDER = ['open', 'migrated', 'done'];
+
+    function getStatusBadge(status) {
+      switch (status) {
+        case 'migrated':
+          return { symbol: '[>]', label: 'Migrated', cls: 'bg-amber-100 text-amber-900 border-amber-600' };
+        case 'done':
+          return { symbol: '[x]', label: 'Done', cls: 'bg-a5-sageSoft text-a5-sage border-a5-sage' };
+        case 'dropped':
+          return { symbol: '[-]', label: 'Drop', cls: 'bg-stone-200 text-stone-600 border-stone-500' };
+        default:
+          return { symbol: '[ ]', label: 'Open', cls: 'bg-white text-a5-ink border-a5-ink' };
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 6. HEADER & TAB NAVIGATION SYNC
+     * =========================================================================
+     */
+    function syncHeader() {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === appState.activeTab;
+        if (active) {
+          btn.classList.add('bg-a5-ink', 'text-[#faf8f5]', 'shadow-xs');
+          btn.classList.remove('text-a5-muted', 'hover:bg-a5-subtle');
+        } else {
+          btn.classList.remove('bg-a5-ink', 'text-[#faf8f5]', 'shadow-xs');
+          btn.classList.add('text-a5-muted', 'hover:bg-a5-subtle');
+        }
+      });
+
+      const banner = document.getElementById('spread-banner');
+      const subLabel = document.getElementById('spread-sub-label');
+      const titleEl = document.getElementById('nav-period-title');
+      const hintEl = document.getElementById('nav-period-hint');
+      const picker = document.getElementById('native-picker');
+      const d = appState.currentDate;
+
+      if (appState.activeTab === 'daily') {
+        banner.textContent = 'DAILY ACTION & JOURNAL';
+        subLabel.textContent = 'Daily Spread (Left + Right)';
+        titleEl.textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        hintEl.textContent = toDateKey(d) === toDateKey(new Date()) ? 'Today • Tap to jump' : 'Tap to pick date';
+        picker.type = 'date';
+        picker.value = toDateKey(d);
+      } else if (appState.activeTab === 'weekly') {
+        banner.textContent = 'WEEKLY PLAN & SYNTHESIS';
+        subLabel.textContent = 'Weekly Spread (Left + Right)';
+        const mon = getMondayOfWeek(d);
+        const sun = new Date(mon);
+        sun.setDate(mon.getDate() + 6);
+        titleEl.textContent = `Week of ${mon.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${sun.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+        hintEl.textContent = 'Tap to pick week';
+        picker.type = 'date';
+        picker.value = toDateKey(mon);
+      } else if (appState.activeTab === 'monthly') {
+        banner.textContent = 'MONTHLY OVERVIEW & REVIEW';
+        subLabel.textContent = 'Monthly Spread (Left + Right)';
+        titleEl.textContent = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        hintEl.textContent = 'Tap to pick month';
+        picker.type = 'month';
+        picker.value = toYearMonth(d);
+      } else {
+        banner.textContent = 'BACKUP, EXPORT & OFFLINE PWA';
+        subLabel.textContent = 'LocalStorage & Travel Sync';
+        titleEl.textContent = `${Object.keys(appState.entries).length} Saved Spreads`;
+        hintEl.textContent = '100% Private on Device';
+        picker.type = 'date';
+        picker.value = toDateKey(d);
+      }
+    }
+
+    function render() {
+      syncHeader();
+      const main = document.getElementById('app-main');
+      if (appState.activeTab === 'daily') {
+        renderDailySpread(main);
+      } else if (appState.activeTab === 'weekly') {
+        renderWeeklySpread(main);
+      } else if (appState.activeTab === 'monthly') {
+        renderMonthlySpread(main);
+      } else {
+        renderBackupView(main);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 7. DAILY SPREAD RENDERER (LEFT: ACTION & WELLNESS | RIGHT: JOURNAL)
+     * =========================================================================
+     */
+    function renderDailySpread(container) {
+      const dateKey = toDateKey(appState.currentDate);
+      const data = ensureDaily(dateKey);
+      const monday = getMondayOfWeek(appState.currentDate);
+      const dowLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+      const moodPresets = ['⚡ Energized', '😊 Good', '🌿 Calm', '😴 Tired', '🔥 Focused'];
+
+      container.innerHTML = `
+        <!-- LEFT PAGE HEADER: Day of Week Pills & Mood / Energy -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase flex items-center justify-between">
+            <span>Daily Spread — Left (Action & Wellness)</span>
+            <span>${dateKey}</span>
+          </div>
+          <div class="p-4 space-y-3.5">
+            <!-- M T W T F S S Day Switcher Pills -->
+            <div>
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-a5-muted mb-1.5">Day of Week (Tap to switch day)</span>
+              <div class="grid grid-cols-7 gap-1.5">
+                ${dowLetters.map((letter, idx) => {
+                  const cellDate = new Date(monday);
+                  cellDate.setDate(monday.getDate() + idx);
+                  const cellKey = toDateKey(cellDate);
+                  const isCurrent = cellKey === dateKey;
+                  return `
+                    <button type="button" data-action="select-day" data-date="${cellKey}"
+                      class="min-h-[48px] rounded-xl border-[1.5px] flex flex-col items-center justify-center transition active:scale-95 ${isCurrent ? 'bg-a5-accent text-white border-a5-ink font-extrabold shadow-xs' : 'bg-a5-subtle/60 text-a5-ink border-a5-border hover:bg-a5-subtle'}">
+                      <span class="text-xs font-extrabold">${letter}</span>
+                      <span class="text-[11px] opacity-85">${cellDate.getDate()}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Mood / Energy Selector + Input -->
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-a5-muted mb-1.5">Mood / Energy</label>
+              <div class="flex flex-wrap gap-1.5 mb-2">
+                ${moodPresets.map(m => `
+                  <button type="button" data-action="daily-mood-pill" data-val="${esc(m)}"
+                    class="min-h-[38px] px-2.5 rounded-lg border text-xs font-semibold transition active:scale-95 ${data.mood === m ? 'bg-a5-ink text-white border-a5-ink' : 'bg-a5-subtle/70 text-a5-ink border-a5-border'}">
+                    ${m}
+                  </button>
+                `).join('')}
+              </div>
+              <input type="text" data-action="daily-mood-text" value="${esc(data.mood)}"
+                placeholder="Write custom mood or energy level..."
+                class="w-full min-h-[44px] rounded-xl bg-a5-subtle/50 border border-a5-border px-3 outline-none focus:border-a5-ink focus:bg-white transition" />
+            </div>
+          </div>
+        </section>
+
+        <!-- PRODUCTIVITY & DEEP FOCUS -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Productivity & Deep Focus
+          </div>
+          <div class="p-4 space-y-3.5">
+            <!-- 6 Focus Blocks -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-a5-muted">Focus Blocks (6)</span>
+                <span class="text-xs font-extrabold text-a5-accent">${data.focusBlocks.filter(Boolean).length} / 6 completed</span>
+              </div>
+              <div class="grid grid-cols-6 gap-2">
+                ${data.focusBlocks.map((checked, idx) => `
+                  <button type="button" data-action="toggle-focus-block" data-idx="${idx}"
+                    class="min-h-[46px] rounded-xl border-[1.5px] font-extrabold text-sm flex items-center justify-center transition active:scale-90 ${checked ? 'bg-a5-accent text-white border-a5-ink' : 'bg-a5-subtle/50 text-a5-muted border-a5-border'}">
+                    ${checked ? '✓' : idx + 1}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- #1 Must-Do -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-a5-muted mb-1">#1 Must-Do</label>
+              <input type="text" data-action="daily-must-do" value="${esc(data.mustDo)}"
+                placeholder="The single most important outcome today..."
+                class="w-full min-h-[46px] rounded-xl bg-a5-accentSoft/60 border-[1.5px] border-a5-accent/50 px-3.5 font-semibold text-a5-ink outline-none focus:border-a5-accent focus:bg-white transition" />
+            </div>
+
+            <!-- Peak Focus Window & Distractions Avoided -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-a5-muted mb-1">Peak Focus Window</label>
+                <input type="text" data-action="daily-peak-window" value="${esc(data.peakFocusWindow)}"
+                  placeholder="e.g. 08:30 – 11:30 AM"
+                  class="w-full min-h-[46px] rounded-xl bg-a5-subtle/50 border border-a5-border px-3 outline-none focus:border-a5-ink focus:bg-white transition" />
+              </div>
+              <div class="flex items-end">
+                <label class="w-full min-h-[46px] flex items-center justify-between px-3.5 rounded-xl border-[1.5px] cursor-pointer transition ${data.distractionsAvoided ? 'bg-a5-sageSoft border-a5-sage text-a5-sage font-bold' : 'bg-a5-subtle/50 border-a5-border text-a5-ink font-medium'}">
+                  <span class="text-sm">Distractions Avoided</span>
+                  <input type="checkbox" data-action="daily-distractions" ${data.distractionsAvoided ? 'checked' : ''}
+                    class="w-6 h-6 rounded accent-[#3b6e52] cursor-pointer" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TO-DO LIST & STATUS ([ ] Open, [>] Migrated, [x] Done, [-] Drop) -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase flex items-center justify-between">
+            <span>To-Do List & Status</span>
+            <span class="text-[10px] font-medium tracking-normal opacity-90">[ ] Open • [>] Migrated • [x] Done • [-] Drop</span>
+          </div>
+          <div class="p-4 space-y-2.5">
+            ${data.todos.map((item, idx) => {
+              const badge = getStatusBadge(item.status);
+              const textStyle = item.status === 'done'
+                ? 'line-through text-a5-muted'
+                : item.status === 'dropped'
+                  ? 'line-through text-stone-400 italic'
+                  : 'text-a5-ink';
+              return `
+                <div class="flex items-center gap-2">
+                  <button type="button" data-action="cycle-daily-todo" data-idx="${idx}" title="Tap to cycle status (${badge.label})"
+                    class="min-h-[46px] min-w-[52px] px-2 rounded-xl border-[1.5px] font-mono font-extrabold text-sm flex items-center justify-center shrink-0 active:scale-90 transition ${badge.cls}">
+                    ${badge.symbol}
+                  </button>
+                  <input type="text" data-action="edit-daily-todo" data-idx="${idx}" value="${esc(item.text)}"
+                    placeholder="Task item..."
+                    class="flex-1 min-h-[46px] rounded-xl bg-a5-subtle/40 border border-a5-border px-3 outline-none focus:border-a5-ink focus:bg-white transition ${textStyle}" />
+                  <button type="button" data-action="remove-daily-todo" data-idx="${idx}" aria-label="Delete row"
+                    class="min-h-[46px] min-w-[40px] flex items-center justify-center rounded-xl text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                    ✕
+                  </button>
+                </div>
+              `;
+            }).join('')}
+
+            <button type="button" data-action="add-daily-todo"
+              class="w-full min-h-[44px] rounded-xl border-[1.5px] border-dashed border-a5-ink/40 hover:border-a5-ink hover:bg-a5-subtle/50 text-xs font-bold uppercase tracking-wider text-a5-ink transition">
+              + Add To-Do Row
+            </button>
+          </div>
+        </section>
+
+        <!-- GYM & PHYSICAL TRAINING -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Gym & Physical Training
+          </div>
+          <div class="p-4 space-y-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-a5-muted mb-1">Split / Focus</label>
+              <input type="text" data-action="daily-gym-split" value="${esc(data.gym.split)}"
+                placeholder="e.g. Upper Push, Zone 2 Run, Mobility & Core..."
+                class="w-full min-h-[46px] rounded-xl bg-a5-subtle/50 border border-a5-border px-3 outline-none focus:border-a5-ink focus:bg-white transition" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-a5-muted mb-1">Key Lifts, Sets, Reps, or Cardio</label>
+              <textarea rows="2" data-action="daily-gym-details"
+                placeholder="Bench 4x8 @ 80kg, Pull-ups 3x10, 5km easy pace..."
+                class="w-full rounded-xl bg-a5-subtle/50 border border-a5-border p-3 outline-none focus:border-a5-ink focus:bg-white transition">${esc(data.gym.details)}</textarea>
+            </div>
+
+            <div>
+              <span class="block text-xs font-bold uppercase tracking-wider text-a5-muted mb-1.5">Effort (1 – 5)</span>
+              <div class="grid grid-cols-5 gap-2">
+                ${[1, 2, 3, 4, 5].map(num => `
+                  <button type="button" data-action="daily-gym-effort" data-val="${num}"
+                    class="min-h-[46px] rounded-xl border-[1.5px] font-extrabold text-sm transition active:scale-90 ${data.gym.effort === num ? 'bg-a5-accent text-white border-a5-ink shadow-xs' : 'bg-a5-subtle/50 text-a5-ink border-a5-border'}">
+                    ${num}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FOOD, WATER & HEALTH VITALS -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Food, Water & Health Vitals
+          </div>
+          <div class="p-4 space-y-3.5">
+            <!-- Water (8 glasses / ~3L) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-a5-muted">Water (8 glasses / ~3L)</span>
+                <span class="text-xs font-extrabold text-sky-800">${data.vitals.water} / 8 glasses</span>
+              </div>
+              <div class="grid grid-cols-8 gap-1.5">
+                ${Array.from({ length: 8 }).map((_, i) => `
+                  <button type="button" data-action="daily-water" data-val="${i + 1}"
+                    class="min-h-[46px] rounded-xl border-[1.5px] font-bold text-sm flex items-center justify-center transition active:scale-90 ${i < data.vitals.water ? 'bg-sky-100 border-sky-700 text-sky-900' : 'bg-a5-subtle/50 border-a5-border text-stone-400'}">
+                    💧
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Sleep (hrs) & Meditation (mins) -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-a5-muted mb-1">Sleep (hrs)</label>
+                <input type="number" step="0.5" min="0" max="24" data-action="daily-sleep" value="${esc(data.vitals.sleepHrs)}"
+                  placeholder="7.5"
+                  class="w-full min-h-[46px] rounded-xl bg-a5-subtle/50 border border-a5-border px-3 font-semibold outline-none focus:border-a5-ink focus:bg-white transition" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-a5-muted mb-1">Meditation (mins)</label>
+                <input type="number" min="0" max="300" data-action="daily-meditation" value="${esc(data.vitals.meditationMins)}"
+                  placeholder="15"
+                  class="w-full min-h-[46px] rounded-xl bg-a5-subtle/50 border border-a5-border px-3 font-semibold outline-none focus:border-a5-ink focus:bg-white transition" />
+              </div>
+            </div>
+
+            <!-- Nutrition: Clean | Balanced | Off-plan + Notes -->
+            <div>
+              <span class="block text-xs font-bold uppercase tracking-wider text-a5-muted mb-1.5">Nutrition</span>
+              <div class="grid grid-cols-3 gap-2 mb-2">
+                ${['Clean', 'Balanced', 'Off-plan'].map(opt => `
+                  <button type="button" data-action="daily-nutrition" data-val="${opt}"
+                    class="min-h-[46px] rounded-xl border-[1.5px] text-xs font-extrabold uppercase tracking-wider transition active:scale-95 ${data.vitals.nutrition === opt ? 'bg-a5-sage text-white border-a5-ink shadow-xs' : 'bg-a5-subtle/50 text-a5-ink border-a5-border'}">
+                    ${opt}
+                  </button>
+                `).join('')}
+              </div>
+              <input type="text" data-action="daily-nutrition-notes" value="${esc(data.vitals.nutritionNotes)}"
+                placeholder="Nutrition & meal notes..."
+                class="w-full min-h-[44px] rounded-xl bg-a5-subtle/50 border border-a5-border px-3 outline-none focus:border-a5-ink focus:bg-white transition" />
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT PAGE SPREAD DIVIDER -->
+        <div class="flex items-center gap-3 py-1">
+          <div class="h-[1.5px] flex-1 bg-a5-ink/30"></div>
+          <span class="text-[11px] font-extrabold uppercase tracking-widest text-a5-muted">Right Page — Journal & Reflection</span>
+          <div class="h-[1.5px] flex-1 bg-a5-ink/30"></div>
+        </div>
+
+        <!-- HIGHLIGHTS OF THE DAY -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Highlights of the Day
+          </div>
+          <div class="p-4 space-y-2">
+            ${data.highlights.map((h, idx) => `
+              <div class="flex items-center gap-2.5">
+                <span class="text-a5-accent font-extrabold text-base">•</span>
+                <input type="text" data-action="daily-highlight" data-idx="${idx}" value="${esc(h)}"
+                  placeholder="Highlight #${idx + 1}..."
+                  class="flex-1 min-h-[44px] rounded-xl bg-a5-subtle/50 border border-a5-border px-3 outline-none focus:border-a5-ink focus:bg-white transition" />
+              </div>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- JOURNALING - DAY'S THOUGHTS & BRAIN DUMP -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Journaling — Day's Thoughts & Brain Dump
+          </div>
+          <div class="p-4">
+            <textarea rows="4" data-action="daily-journal"
+              placeholder="Write freely about your day, travel observations, ideas, or clear your head..."
+              class="w-full rounded-xl bg-a5-subtle/40 border border-a5-border p-3.5 leading-relaxed outline-none focus:border-a5-ink focus:bg-white transition">${esc(data.journal)}</textarea>
+          </div>
+        </section>
+
+        <!-- NEW THINGS LEARNT TODAY -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            New Things Learnt Today
+          </div>
+          <div class="p-4">
+            <textarea rows="2" data-action="daily-learnt"
+              placeholder="Concept, skill, book note, or insight..."
+              class="w-full rounded-xl bg-a5-subtle/40 border border-a5-border p-3 outline-none focus:border-a5-ink focus:bg-white transition">${esc(data.learnt)}</textarea>
+          </div>
+        </section>
+
+        <!-- EVENING SELF-REFLECTION -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Evening Self-Reflection
+          </div>
+          <div class="p-4 space-y-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-a5-sage mb-1">Went well:</label>
+              <textarea rows="2" data-action="daily-went-well"
+                placeholder="Wins, good decisions, moments of flow..."
+                class="w-full rounded-xl bg-a5-subtle/40 border border-a5-border p-3 outline-none focus:border-a5-ink focus:bg-white transition">${esc(data.reflection.wentWell)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-a5-accent mb-1">Improve tomorrow:</label>
+              <textarea rows="2" data-action="daily-improve"
+                placeholder="One concrete adjustment for tomorrow..."
+                class="w-full rounded-xl bg-a5-subtle/40 border border-a5-border p-3 outline-none focus:border-a5-ink focus:bg-white transition">${esc(data.reflection.improveTomorrow)}</textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- RATE THE DAY (1 = Low, 10 = Peak) -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase flex items-center justify-between">
+            <span>Rate the Day</span>
+            <span class="text-[10px] font-medium opacity-90">1 = Low, 10 = Peak</span>
+          </div>
+          <div class="p-4 space-y-4">
+            ${[
+              { key: 'work', label: 'Work & Output' },
+              { key: 'health', label: 'Health & Gym' },
+              { key: 'knowledge', label: 'Knowledge & Growth' }
+            ].map(cat => `
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-a5-ink">${cat.label}</span>
+                  <span class="text-xs font-extrabold text-a5-accent">${data.ratings[cat.key] ? `${data.ratings[cat.key]} / 10` : 'Unrated'}</span>
+                </div>
+                <div class="grid grid-cols-10 gap-1">
+                  ${Array.from({ length: 10 }).map((_, i) => {
+                    const score = i + 1;
+                    const active = data.ratings[cat.key] === score;
+                    return `
+                      <button type="button" data-action="daily-rate" data-cat="${cat.key}" data-val="${score}"
+                        class="min-h-[44px] rounded-lg border font-extrabold text-xs flex items-center justify-center transition active:scale-90 ${active ? 'bg-a5-accent text-white border-a5-ink shadow-xs' : 'bg-a5-subtle/60 text-a5-ink border-a5-border hover:bg-a5-subtle'}">
+                        ${score}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 8. WEEKLY SPREAD RENDERER (PLAN & TRACKERS + REVIEW & SYNTHESIS)
+     * =========================================================================
+     */
+    function calculateAutoWeeklyAvg(matrix) {
+      const allScores = [
+        ...(matrix.workScore || []),
+        ...(matrix.healthScore || []),
+        ...(matrix.knowledgeScore || [])
+      ].map(v => parseFloat(v)).filter(n => !isNaN(n) && n >= 1 && n <= 10);
+
+      if (allScores.length === 0) return null;
+      const sum = allScores.reduce((a, b) => a + b, 0);
+      return (sum / allScores.length).toFixed(1);
+    }
+
+    function renderWeeklySpread(container) {
+      const monday = getMondayOfWeek(appState.currentDate);
+      const weekKey = toWeekKey(appState.currentDate);
+      const data = ensureWeekly(weekKey);
+      const dayCols = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+      const autoAvg = calculateAutoWeeklyAvg(data.matrix);
+
+      container.innerHTML = `
+        <!-- WEEKLY HEADER: Week Of & Avg Rating / 10 -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase flex items-center justify-between">
+            <span>Weekly Spread — Left (Plan & Trackers)</span>
+            <span>Mon ${toDateKey(monday)}</span>
+          </div>
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div>
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-a5-muted">Week of</span>
+              <span class="font-serif text-base font-bold text-a5-ink">
+                ${monday.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+              </span>
+            </div>
+            <div class="flex items-center gap-2 bg-a5-subtle border-[1.5px] border-a5-ink rounded-xl px-3 py-1.5">
+              <span class="text-xs font-extrabold uppercase text-a5-muted">Avg Rating:</span>
+              <input type="number" step="0.1" min="0" max="10" data-action="weekly-avg-rating"
+                value="${esc(data.manualAvgRating !== '' ? data.manualAvgRating : (autoAvg || ''))}"
+                placeholder="${autoAvg || '—'}"
+                class="w-12 min-h-[38px] text-center font-extrabold text-a5-accent bg-white border border-a5-border rounded-lg outline-none" />
+              <span class="text-xs font-extrabold text-a5-ink">/ 10</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- TOP 3 WEEKLY NON-NEGOTIABLES -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Top 3 Weekly Non-Negotiables
+          </div>
+          <div class="p-4 space-y-2.5">
+            ${data.nonNegotiables.map((item, idx) => `
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 font-serif font-bold text-base text-a5-accent text-center">${idx + 1}.</span>
+                <input type="checkbox" data-action="toggle-weekly-nn" data-idx="${idx}" ${item.done ? 'checked' : ''}
+                  class="w-6 h-6 rounded accent-[#c85a32] cursor-pointer shrink-0" />
+                <input type="text" data-action="edit-weekly-nn" data-idx="${idx}" value="${esc(item.text)}"
+                  placeholder="Non-negotiable #${idx + 1}..."
+                  class="flex-1 min-h-[46px] rounded-xl bg-a5-subtle/50 border border-a5-border px-3 outline-none focus:border-a5-ink focus:bg-white transition ${item.done ? 'line-through text-a5-muted' : 'font-medium'}" />
+              </div>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- WEEKLY HABIT, WELLNESS & SCORE MATRIX (M T W T F S S) -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Weekly Habit, Wellness & Score Matrix
+          </div>
+          <div class="p-3 overflow-x-auto">
+            <table class="w-full min-w-[330px] border-collapse">
+              <thead>
+                <tr class="border-b-2 border-a5-ink">
+                  <th class="text-left text-[11px] font-extrabold uppercase text-a5-muted pb-2 pr-1">Metric / Habit</th>
+                  ${dayCols.map((d, i) => {
+                    const colDate = new Date(monday);
+                    colDate.setDate(monday.getDate() + i);
+                    return `
+                      <th class="text-center pb-1.5 w-10">
+                        <button type="button" data-action="jump-daily-from-week" data-date="${toDateKey(colDate)}"
+                          class="w-9 min-h-[38px] rounded-lg hover:bg-a5-subtle flex flex-col items-center justify-center mx-auto transition">
+                          <span class="text-xs font-extrabold text-a5-ink">${d}</span>
+                          <span class="text-[10px] text-a5-muted">${colDate.getDate()}</span>
+                        </button>
+                      </th>
+                    `;
+                  }).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-a5-border">
+                <!-- Toggle Rows -->
+                ${[
+                  { key: 'gym', label: 'Gym / Strength / Cardio' },
+                  { key: 'cleanFood', label: 'Clean Food & Hydration' },
+                  { key: 'meditationSleep', label: 'Meditation & 7h+ Sleep' }
+                ].map(row => `
+                  <tr>
+                    <td class="py-2 pr-1.5 text-xs font-bold text-a5-ink leading-tight">${row.label}</td>
+                    ${data.matrix[row.key].map((checked, dayIdx) => `
+                      <td class="py-1.5 text-center">
+                        <button type="button" data-action="toggle-weekly-matrix" data-row="${row.key}" data-day="${dayIdx}"
+                          class="w-9 min-h-[44px] rounded-lg border-[1.5px] font-extrabold text-sm mx-auto flex items-center justify-center transition active:scale-90 ${checked ? 'bg-a5-sage text-white border-a5-ink' : 'bg-a5-subtle/50 text-stone-300 border-a5-border'}">
+                          ${checked ? '✓' : '·'}
+                        </button>
+                      </td>
+                    `).join('')}
+                  </tr>
+                `).join('')}
+
+                <!-- Numeric Input Rows -->
+                ${[
+                  { key: 'focusBlocks', label: 'Deep Focus Blocks (#)', max: 12 },
+                  { key: 'workScore', label: 'Work Score (1-10)', max: 10 },
+                  { key: 'healthScore', label: 'Health Score (1-10)', max: 10 },
+                  { key: 'knowledgeScore', label: 'Knowledge Score (1-10)', max: 10 }
+                ].map(row => `
+                  <tr>
+                    <td class="py-2 pr-1.5 text-xs font-bold text-a5-ink leading-tight">${row.label}</td>
+                    ${data.matrix[row.key].map((val, dayIdx) => `
+                      <td class="py-1.5 text-center">
+                        <input type="number" min="0" max="${row.max}" data-action="edit-weekly-matrix-num" data-row="${row.key}" data-day="${dayIdx}"
+                          value="${esc(val)}" placeholder="–"
+                          class="w-9 min-h-[44px] text-center rounded-lg bg-a5-subtle/60 border border-a5-border font-bold text-a5-ink outline-none focus:border-a5-accent focus:bg-white transition" />
+                      </td>
+                    `).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- WEEKLY MASTER TO-DO & MIGRATED TASKS -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase flex items-center justify-between">
+            <span>Weekly Master To-Do & Migrated Tasks</span>
+            <span class="text-[10px] font-medium opacity-90">[ ] Open • [>] Migrated • [x] Done</span>
+          </div>
+          <div class="p-4 space-y-2.5">
+            ${data.masterTodos.map((item, idx) => {
+              const badge = getStatusBadge(item.status);
+              return `
+                <div class="flex items-center gap-2">
+                  <button type="button" data-action="cycle-weekly-todo" data-idx="${idx}"
+                    class="min-h-[46px] min-w-[52px] px-2 rounded-xl border-[1.5px] font-mono font-extrabold text-sm flex items-center justify-center shrink-0 active:scale-90 transition ${badge.cls}">
+                    ${badge.symbol}
+                  </button>
+                  <input type="text" data-action="edit-weekly-todo" data-idx="${idx}" value="${esc(item.text)}"
+                    placeholder="Weekly master task..."
+                    class="flex-1 min-h-[46px] rounded-xl bg-a5-subtle/40 border border-a5-border px-3 outline-none focus:border-a5-ink focus:bg-white transition ${item.status === 'done' ? 'line-through text-a5-muted' : 'text-a5-ink'}" />
+                  <button type="button" data-action="remove-weekly-todo" data-idx="${idx}" aria-label="Delete task"
+                    class="min-h-[46px] min-w-[40px] flex items-center justify-center rounded-xl text-stone-400 hover:text-rose-600 transition">
+                    ✕
+                  </button>
+                </div>
+              `;
+            }).join('')}
+
+            <button type="button" data-action="add-weekly-todo"
+              class="w-full min-h-[44px] rounded-xl border-[1.5px] border-dashed border-a5-ink/40 hover:border-a5-ink hover:bg-a5-subtle/50 text-xs font-bold uppercase tracking-wider text-a5-ink transition">
+              + Add Master Task
+            </button>
+          </div>
+        </section>
+
+        <!-- RIGHT PAGE SPREAD DIVIDER -->
+        <div class="flex items-center gap-3 py-1">
+          <div class="h-[1.5px] flex-1 bg-a5-ink/30"></div>
+          <span class="text-[11px] font-extrabold uppercase tracking-widest text-a5-muted">Right Page — Review & Synthesis</span>
+          <div class="h-[1.5px] flex-1 bg-a5-ink/30"></div>
+        </div>
+
+        <!-- WEEKLY HIGHLIGHTS & WINS -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Weekly Highlights & Wins
+          </div>
+          <div class="p-4 space-y-2">
+            ${data.highlights.map((h, idx) => `
+              <div class="flex items-center gap-2.5">
+                <span class="text-a5-accent font-extrabold text-base">•</span>
+                <input type="text" data-action="weekly-highlight" data-idx="${idx}" value="${esc(h)}"
+                  placeholder="Weekly win or highlight #${idx + 1}..."
+                  class="flex-1 min-h-[44px] rounded-xl bg-a5-subtle/50 border border-a5-border px-3 outline-none focus:border-a5-ink focus:bg-white transition" />
+              </div>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- GYM & PHYSICAL PROGRESS SUMMARY -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Gym & Physical Progress Summary
+          </div>
+          <div class="p-4 space-y-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-a5-muted mb-1">Workouts Completed</label>
+              <input type="text" data-action="weekly-workouts" value="${esc(data.gymSummary.workoutsCompleted)}"
+                placeholder="e.g. 5 / 5 sessions (3 strength, 2 runs)"
+                class="w-full min-h-[46px] rounded-xl bg-a5-subtle/50 border border-a5-border px-3 outline-none focus:border-a5-ink focus:bg-white transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-a5-muted mb-1">PRs / Key Gains</label>
+              <textarea rows="2" data-action="weekly-prs"
+                placeholder="New personal records, stamina improvements, recovery notes..."
+                class="w-full rounded-xl bg-a5-subtle/50 border border-a5-border p-3 outline-none focus:border-a5-ink focus:bg-white transition">${esc(data.gymSummary.prsGains)}</textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- NEW THINGS LEARNT THIS WEEK -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            New Things Learnt This Week
+          </div>
+          <div class="p-4">
+            <textarea rows="3" data-action="weekly-learnt"
+              placeholder="Synthesize key insights, books, or skills practiced this week..."
+              class="w-full rounded-xl bg-a5-subtle/40 border border-a5-border p-3 outline-none focus:border-a5-ink focus:bg-white transition">${esc(data.learnt)}</textarea>
+          </div>
+        </section>
+
+        <!-- WEEKLY SELF-REFLECTION -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Weekly Self-Reflection
+          </div>
+          <div class="p-4 space-y-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-a5-sage mb-1">What worked well?</label>
+              <textarea rows="2" data-action="weekly-worked-well"
+                placeholder="Habits, routines, or decisions that drove momentum..."
+                class="w-full rounded-xl bg-a5-subtle/40 border border-a5-border p-3 outline-none focus:border-a5-ink focus:bg-white transition">${esc(data.reflection.workedWell)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-a5-muted mb-1">Where did I lose focus or energy?</label>
+              <textarea rows="2" data-action="weekly-lost-focus"
+                placeholder="Distractions, energy leaks, or bottlenecks..."
+                class="w-full rounded-xl bg-a5-subtle/40 border border-a5-border p-3 outline-none focus:border-a5-ink focus:bg-white transition">${esc(data.reflection.lostFocus)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-a5-accent mb-1">#1 Adjustment for Next Week:</label>
+              <textarea rows="2" data-action="weekly-adjustment"
+                placeholder="Single highest-leverage change for next week..."
+                class="w-full rounded-xl bg-a5-accentSoft/40 border border-a5-accent/40 p-3 outline-none focus:border-a5-accent focus:bg-white transition">${esc(data.reflection.adjustment)}</textarea>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 9. MONTHLY SPREAD RENDERER (OVERVIEW + FOCUS & REVIEW)
+     * =========================================================================
+     */
+    function renderMonthlySpread(container) {
+      const d = appState.currentDate;
+      const year = d.getFullYear();
+      const month = d.getMonth(); // 0..11
+      const monthKey = toMonthKey(d);
+      const data = ensureMonthly(monthKey);
+
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      // Convert JS getDay (0=Sun..6=Sat) to Monday-first index (0=Mon..6=Sun)
+      const firstDayMonIdx = (new Date(year, month, 1).getDay() + 6) % 7;
+
+      const selectedDay = appState.selectedMonthDay && appState.selectedMonthDay <= daysInMonth
+        ? appState.selectedMonthDay
+        : 1;
+
+      const selectedDateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(selectedDay).padStart(2, '0')}`;
+
+      container.innerHTML = `
+        <!-- MONTHLY HEADER: Month / Year & Theme -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase flex items-center justify-between">
+            <span>Monthly Spread — Left (Overview)</span>
+            <span>${toYearMonth(d)}</span>
+          </div>
+          <div class="p-4 space-y-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-a5-muted mb-1">Theme</label>
+              <input type="text" data-action="monthly-theme" value="${esc(data.theme)}"
+                placeholder="e.g. Deep Work & Slow Travel..."
+                class="w-full min-h-[46px] rounded-xl bg-a5-accentSoft/50 border-[1.5px] border-a5-accent/40 px-3.5 font-semibold text-a5-ink outline-none focus:border-a5-accent focus:bg-white transition" />
+            </div>
+          </div>
+        </section>
+
+        <!-- CALENDAR & MILESTONES (MON – SUN GRID) -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase flex items-center justify-between">
+            <span>Calendar & Milestones (Mon–Sun)</span>
+            <span class="text-[10px] font-medium opacity-90">Tap day to add milestone</span>
+          </div>
+          <div class="p-3 space-y-3">
+            <!-- 7-Column MON-SUN Header -->
+            <div class="grid grid-cols-7 gap-1 text-center">
+              ${['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].map(lbl => `
+                <div class="text-[10px] font-extrabold text-a5-muted py-1">${lbl}</div>
+              `).join('')}
+
+              <!-- Leading blank cells -->
+              ${Array.from({ length: firstDayMonIdx }).map(() => `
+                <div class="min-h-[54px] rounded-lg bg-a5-subtle/25"></div>
+              `).join('')}
+
+              <!-- Day 1..daysInMonth cells -->
+              ${Array.from({ length: daysInMonth }).map((_, i) => {
+                const dayNum = i + 1;
+                const noteText = (data.dayNotes && data.dayNotes[dayNum]) || '';
+                const isSelected = dayNum === selectedDay;
+                return `
+                  <button type="button" data-action="select-month-cell" data-day="${dayNum}"
+                    class="min-h-[56px] p-1 rounded-lg border flex flex-col items-start justify-between text-left transition active:scale-95 overflow-hidden ${isSelected ? 'bg-a5-accentSoft border-a5-accent ring-1 ring-a5-accent' : noteText ? 'bg-white border-a5-ink' : 'bg-a5-subtle/40 border-a5-border hover:bg-white'}">
+                    <span class="text-xs font-extrabold leading-none ${isSelected ? 'text-a5-accent' : 'text-a5-ink'}">${dayNum}</span>
+                    <span class="text-[9px] leading-tight font-semibold text-a5-muted line-clamp-2 w-full">${esc(noteText)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Quick Milestone Editor for Selected Calendar Cell -->
+            <div class="bg-a5-subtle/80 border border-a5-border rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-a5-ink">
+                  ${d.toLocaleDateString('en-US', { month: 'short' })} ${selectedDay} Milestone / Note
+                </span>
+                <button type="button" data-action="jump-daily-from-month" data-date="${selectedDateStr}"
+                  class="min-h-[34px] px-2.5 rounded-lg bg-a5-ink text-white text-[11px] font-bold uppercase tracking-wider active:scale-95 transition">
+                  Open Daily Page →
+                </button>
+              </div>
+              <input type="text" data-action="edit-month-day-note" data-day="${selectedDay}"
+                value="${esc((data.dayNotes && data.dayNotes[selectedDay]) || '')}"
+                placeholder="Flight, deadline, or event on ${d.toLocaleDateString('en-US', { month: 'short' })} ${selectedDay}..."
+                class="w-full min-h-[44px] rounded-xl bg-white border border-a5-border px-3 outline-none focus:border-a5-accent transition" />
+            </div>
+
+            <!-- KEY DATES & DEADLINES CHECKLIST -->
+            <div class="pt-1 space-y-2">
+              <span class="block text-xs font-extrabold uppercase tracking-wider text-a5-ink">Key Dates & Deadlines</span>
+              ${data.keyDates.map((kd, idx) => `
+                <div class="flex items-center gap-2">
+                  <input type="checkbox" data-action="toggle-monthly-kd" data-idx="${idx}" ${kd.done ? 'checked' : ''}
+                    class="w-6 h-6 rounded accent-[#c85a32] cursor-pointer shrink-0" />
+                  <input type="text" data-action="edit-monthly-kd-date" data-idx="${idx}" value="${esc(kd.date)}"
+                    placeholder="Date"
+                    class="w-20 min-h-[44px] rounded-xl bg-a5-subtle/60 border border-a5-border px-2.5 text-center font-bold outline-none focus:border-a5-ink focus:bg-white transition" />
+                  <input type="text" data-action="edit-monthly-kd-text" data-idx="${idx}" value="${esc(kd.text)}"
+                    placeholder="Milestone or deadline..."
+                    class="flex-1 min-h-[44px] rounded-xl bg-a5-subtle/60 border border-a5-border px-3 outline-none focus:border-a5-ink focus:bg-white transition ${kd.done ? 'line-through text-a5-muted' : ''}" />
+                  <button type="button" data-action="remove-monthly-kd" data-idx="${idx}" aria-label="Remove row"
+                    class="min-h-[44px] min-w-[36px] flex items-center justify-center text-stone-400 hover:text-rose-600">
+                    ✕
+                  </button>
+                </div>
+              `).join('')}
+              <button type="button" data-action="add-monthly-kd"
+                class="w-full min-h-[42px] rounded-xl border-[1.5px] border-dashed border-a5-ink/40 hover:border-a5-ink text-xs font-bold uppercase tracking-wider text-a5-ink transition">
+                + Add Key Date
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT PAGE SPREAD DIVIDER -->
+        <div class="flex items-center gap-3 py-1">
+          <div class="h-[1.5px] flex-1 bg-a5-ink/30"></div>
+          <span class="text-[11px] font-extrabold uppercase tracking-widest text-a5-muted">Right Page — Focus & Review</span>
+          <div class="h-[1.5px] flex-1 bg-a5-ink/30"></div>
+        </div>
+
+        <!-- TOP MONTHLY GOALS (DOMAIN | PRIMARY TARGET | DONE) -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Top Monthly Goals
+          </div>
+          <div class="p-4 space-y-2.5">
+            ${data.goals.map((g, idx) => `
+              <div class="bg-a5-subtle/60 border border-a5-border rounded-xl p-2.5 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-a5-accent">${esc(g.domain)}</span>
+                  <label class="inline-flex items-center gap-1.5 text-xs font-bold text-a5-ink cursor-pointer">
+                    <span>Done</span>
+                    <input type="checkbox" data-action="toggle-monthly-goal" data-idx="${idx}" ${g.done ? 'checked' : ''}
+                      class="w-6 h-6 rounded accent-[#3b6e52] cursor-pointer" />
+                  </label>
+                </div>
+                <input type="text" data-action="edit-monthly-goal" data-idx="${idx}" value="${esc(g.target)}"
+                  placeholder="Primary ${esc(g.domain)} target this month..."
+                  class="w-full min-h-[44px] rounded-lg bg-white border border-a5-border px-3 outline-none focus:border-a5-ink transition ${g.done ? 'line-through text-a5-muted' : ''}" />
+              </div>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- MONTHLY HABIT & WELLNESS CONSISTENCY (DAYS 1-31 WITH /31 TOTAL) -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase flex items-center justify-between">
+            <span>Monthly Habit & Wellness Consistency</span>
+            <span class="text-[10px] font-medium opacity-90">Tap days 1–31</span>
+          </div>
+          <div class="p-4 space-y-4">
+            ${[
+              { key: 'gym', label: 'Gym / Workout' },
+              { key: 'diet', label: 'Clean Diet & Water' },
+              { key: 'sleep', label: 'Meditation & Sleep' },
+              { key: 'study', label: 'Deep Study / Reading' }
+            ].map(habit => {
+              const arr = data.habits[habit.key] || Array(31).fill(false);
+              const total = arr.filter(Boolean).length;
+              return `
+                <div class="border border-a5-border rounded-xl p-3 bg-a5-subtle/30 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-a5-ink">${habit.label}</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-a5-ink text-white text-xs font-extrabold">${total} / 31</span>
+                  </div>
+                  <div class="grid grid-cols-7 sm:grid-cols-8 gap-1.5">
+                    ${arr.map((checked, dayIdx) => `
+                      <button type="button" data-action="toggle-monthly-habit" data-habit="${habit.key}" data-day="${dayIdx}"
+                        class="min-h-[44px] rounded-lg border font-bold text-xs flex items-center justify-center transition active:scale-90 ${checked ? 'bg-a5-sage text-white border-a5-ink shadow-2xs' : 'bg-white text-a5-muted border-a5-border'}">
+                        ${dayIdx + 1}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- KNOWLEDGE BANK - BEST THINGS LEARNT THIS MONTH -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Knowledge Bank — Best Things Learnt This Month
+          </div>
+          <div class="p-4">
+            <textarea rows="3" data-action="monthly-knowledge"
+              placeholder="Core mental models, books finished, travel lessons, or skills acquired..."
+              class="w-full rounded-xl bg-a5-subtle/40 border border-a5-border p-3 outline-none focus:border-a5-ink focus:bg-white transition">${esc(data.knowledgeBank)}</textarea>
+          </div>
+        </section>
+
+        <!-- MONTH IN REVIEW - HIGHLIGHTS & SELF-REFLECTION -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Month in Review — Highlights & Self-Reflection
+          </div>
+          <div class="p-4 space-y-3">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-a5-sage mb-1">Biggest Win:</label>
+              <textarea rows="2" data-action="monthly-biggest-win"
+                placeholder="Your proudest accomplishment or memory this month..."
+                class="w-full rounded-xl bg-a5-subtle/40 border border-a5-border p-3 outline-none focus:border-a5-ink focus:bg-white transition">${esc(data.review.biggestWin)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-a5-muted mb-1">Key Lesson:</label>
+              <textarea rows="2" data-action="monthly-key-lesson"
+                placeholder="What did this month teach you?"
+                class="w-full rounded-xl bg-a5-subtle/40 border border-a5-border p-3 outline-none focus:border-a5-ink focus:bg-white transition">${esc(data.review.keyLesson)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-a5-accent mb-1">Next Month Shift:</label>
+              <textarea rows="2" data-action="monthly-next-shift"
+                placeholder="What will you start, stop, or double down on next month?"
+                class="w-full rounded-xl bg-a5-accentSoft/40 border border-a5-accent/40 p-3 outline-none focus:border-a5-accent focus:bg-white transition">${esc(data.review.nextMonthShift)}</textarea>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 10. BACKUP, EXPORT (JSON/CSV), IMPORT & PWA INSTALL TAB
+     * =========================================================================
+     */
+    function renderBackupView(container) {
+      const keys = Object.keys(appState.entries);
+      const dailyCount = keys.filter(k => appState.entries[k].type === 'daily').length;
+      const weeklyCount = keys.filter(k => appState.entries[k].type === 'weekly').length;
+      const monthlyCount = keys.filter(k => appState.entries[k].type === 'monthly').length;
+
+      container.innerHTML = `
+        <!-- Storage Summary -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Offline Storage Status
+          </div>
+          <div class="p-4 space-y-3">
+            <p class="text-sm text-a5-ink leading-relaxed">
+              Every keystroke and tap is automatically saved in your phone's browser storage (<code class="bg-a5-subtle px-1.5 py-0.5 rounded font-mono text-xs">localStorage</code>). Works 100% offline in airplane mode.
+            </p>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-a5-subtle rounded-xl p-3 border border-a5-border">
+                <div class="text-xl font-extrabold text-a5-ink">${dailyCount}</div>
+                <div class="text-[11px] font-bold uppercase text-a5-muted">Daily Pages</div>
+              </div>
+              <div class="bg-a5-subtle rounded-xl p-3 border border-a5-border">
+                <div class="text-xl font-extrabold text-a5-ink">${weeklyCount}</div>
+                <div class="text-[11px] font-bold uppercase text-a5-muted">Weekly Pages</div>
+              </div>
+              <div class="bg-a5-subtle rounded-xl p-3 border border-a5-border">
+                <div class="text-xl font-extrabold text-a5-ink">${monthlyCount}</div>
+                <div class="text-[11px] font-bold uppercase text-a5-muted">Monthly Pages</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Export JSON & CSV -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Export & Backup Entries
+          </div>
+          <div class="p-4 space-y-3">
+            <button type="button" data-action="export-json"
+              class="w-full min-h-[50px] px-4 rounded-xl bg-a5-accent hover:opacity-95 active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xs transition">
+              <span>⬇ Export Full JSON Backup</span>
+            </button>
+
+            <button type="button" data-action="export-csv"
+              class="w-full min-h-[50px] px-4 rounded-xl bg-a5-subtle hover:bg-stone-200/80 active:scale-[0.99] text-a5-ink border-[1.5px] border-a5-ink font-bold text-sm flex items-center justify-center gap-2 transition">
+              <span>📊 Export Flattened CSV Spreadsheet</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Import JSON Backup with Merge / Overwrite Option -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Import JSON Backup
+          </div>
+          <div class="p-4 space-y-3">
+            <div class="flex items-center gap-2">
+              <label class="flex-1 min-h-[44px] flex items-center justify-center gap-2 rounded-xl border-[1.5px] border-a5-border bg-a5-subtle/60 px-3 text-xs font-bold cursor-pointer">
+                <input type="radio" name="import-mode" value="merge" checked class="accent-[#c85a32] w-4 h-4" />
+                <span>Merge with current</span>
+              </label>
+              <label class="flex-1 min-h-[44px] flex items-center justify-center gap-2 rounded-xl border-[1.5px] border-a5-border bg-a5-subtle/60 px-3 text-xs font-bold cursor-pointer">
+                <input type="radio" name="import-mode" value="overwrite" class="accent-[#c85a32] w-4 h-4" />
+                <span>Overwrite all</span>
+              </label>
+            </div>
+
+            <label class="w-full min-h-[52px] px-4 rounded-xl bg-white hover:bg-a5-subtle border-2 border-dashed border-a5-ink flex items-center justify-center gap-2 text-sm font-bold text-a5-ink cursor-pointer transition">
+              <span>⬆ Choose Backup .JSON File</span>
+              <input id="file-import-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <p id="import-status-msg" class="text-xs text-center font-bold hidden"></p>
+          </div>
+        </section>
+
+        <!-- Homescreen App Guide -->
+        <section class="a5-card rounded-2xl overflow-hidden">
+          <div class="a5-section-header px-4 py-2 text-xs font-extrabold uppercase">
+            Install on Phone Homescreen
+          </div>
+          <div class="p-4 space-y-2 text-xs text-a5-ink leading-relaxed">
+            <p><strong>iPhone (Safari):</strong> Tap the <strong>Share</strong> icon (square with upward arrow) → scroll down and tap <strong>"Add to Home Screen"</strong>.</p>
+            <p><strong>Android (Chrome):</strong> Tap the <strong>⋮ Menu</strong> in the top right → tap <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong>.</p>
+          </div>
+        </section>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 11. EVENT DELEGATION & INPUT HANDLERS
+     * =========================================================================
+     */
+    function setupEventListeners() {
+      const main = document.getElementById('app-main');
+
+      // Live text / numeric input updates
+      main.addEventListener('input', (e) => {
+        const el = e.target;
+        const action = el.dataset.action;
+        if (!action) return;
+
+        if (appState.activeTab === 'daily') {
+          const data = ensureDaily(toDateKey(appState.currentDate));
+          if (action === 'daily-mood-text') data.mood = el.value;
+          else if (action === 'daily-must-do') data.mustDo = el.value;
+          else if (action === 'daily-peak-window') data.peakFocusWindow = el.value;
+          else if (action === 'edit-daily-todo') data.todos[Number(el.dataset.idx)].text = el.value;
+          else if (action === 'daily-gym-split') data.gym.split = el.value;
+          else if (action === 'daily-gym-details') data.gym.details = el.value;
+          else if (action === 'daily-sleep') data.vitals.sleepHrs = el.value;
+          else if (action === 'daily-meditation') data.vitals.meditationMins = el.value;
+          else if (action === 'daily-nutrition-notes') data.vitals.nutritionNotes = el.value;
+          else if (action === 'daily-highlight') data.highlights[Number(el.dataset.idx)] = el.value;
+          else if (action === 'daily-journal') data.journal = el.value;
+          else if (action === 'daily-learnt') data.learnt = el.value;
+          else if (action === 'daily-went-well') data.reflection.wentWell = el.value;
+          else if (action === 'daily-improve') data.reflection.improveTomorrow = el.value;
+        } else if (appState.activeTab === 'weekly') {
+          const data = ensureWeekly(toWeekKey(appState.currentDate));
+          if (action === 'weekly-avg-rating') data.manualAvgRating = el.value;
+          else if (action === 'edit-weekly-nn') data.nonNegotiables[Number(el.dataset.idx)].text = el.value;
+          else if (action === 'edit-weekly-matrix-num') {
+            data.matrix[el.dataset.row][Number(el.dataset.day)] = el.value;
+          } else if (action === 'edit-weekly-todo') data.masterTodos[Number(el.dataset.idx)].text = el.value;
+          else if (action === 'weekly-highlight') data.highlights[Number(el.dataset.idx)] = el.value;
+          else if (action === 'weekly-workouts') data.gymSummary.workoutsCompleted = el.value;
+          else if (action === 'weekly-prs') data.gymSummary.prsGains = el.value;
+          else if (action === 'weekly-learnt') data.learnt = el.value;
+          else if (action === 'weekly-worked-well') data.reflection.workedWell = el.value;
+          else if (action === 'weekly-lost-focus') data.reflection.lostFocus = el.value;
+          else if (action === 'weekly-adjustment') data.reflection.adjustment = el.value;
+        } else if (appState.activeTab === 'monthly') {
+          const data = ensureMonthly(toMonthKey(appState.currentDate));
+          if (action === 'monthly-theme') data.theme = el.value;
+          else if (action === 'edit-month-day-note') {
+            const day = el.dataset.day;
+            if (!data.dayNotes) data.dayNotes = {};
+            data.dayNotes[day] = el.value;
+            // Update calendar cell preview live without losing input focus
+            const cellBtn = main.querySelector(`[data-action="select-month-cell"][data-day="${day}"] span:last-child`);
+            if (cellBtn) cellBtn.textContent = el.value;
+          } else if (action === 'edit-monthly-kd-date') data.keyDates[Number(el.dataset.idx)].date = el.value;
+          else if (action === 'edit-monthly-kd-text') data.keyDates[Number(el.dataset.idx)].text = el.value;
+          else if (action === 'edit-monthly-goal') data.goals[Number(el.dataset.idx)].target = el.value;
+          else if (action === 'monthly-knowledge') data.knowledgeBank = el.value;
+          else if (action === 'monthly-biggest-win') data.review.biggestWin = el.value;
+          else if (action === 'monthly-key-lesson') data.review.keyLesson = el.value;
+          else if (action === 'monthly-next-shift') data.review.nextMonthShift = el.value;
+        }
+
+        saveEntries();
+      });
+
+      // Checkbox changes
+      main.addEventListener('change', (e) => {
+        const el = e.target;
+        const action = el.dataset.action;
+
+        if (el.id === 'file-import-json') {
+          handleJsonImport(el);
+          return;
+        }
+
+        if (!action) return;
+
+        if (action === 'daily-distractions') {
+          const data = ensureDaily(toDateKey(appState.currentDate));
+          data.distractionsAvoided = el.checked;
+          saveEntries();
+          render();
+        } else if (action === 'toggle-weekly-nn') {
+          const data = ensureWeekly(toWeekKey(appState.currentDate));
+          data.nonNegotiables[Number(el.dataset.idx)].done = el.checked;
+          saveEntries();
+          render();
+        } else if (action === 'toggle-monthly-kd') {
+          const data = ensureMonthly(toMonthKey(appState.currentDate));
+          data.keyDates[Number(el.dataset.idx)].done = el.checked;
+          saveEntries();
+          render();
+        } else if (action === 'toggle-monthly-goal') {
+          const data = ensureMonthly(toMonthKey(appState.currentDate));
+          data.goals[Number(el.dataset.idx)].done = el.checked;
+          saveEntries();
+          render();
+        }
+      });
+
+      // Button clicks inside spreads
+      main.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+
+        // Daily Actions
+        if (action === 'select-day') {
+          appState.currentDate = parseDateKey(btn.dataset.date);
+          render();
+        } else if (action === 'daily-mood-pill') {
+          const data = ensureDaily(toDateKey(appState.currentDate));
+          data.mood = data.mood === btn.dataset.val ? '' : btn.dataset.val;
+          saveEntries();
+          render();
+        } else if (action === 'toggle-focus-block') {
+          const data = ensureDaily(toDateKey(appState.currentDate));
+          const idx = Number(btn.dataset.idx);
+          data.focusBlocks[idx] = !data.focusBlocks[idx];
+          saveEntries();
+          render();
+        } else if (action === 'cycle-daily-todo') {
+          const data = ensureDaily(toDateKey(appState.currentDate));
+          const item = data.todos[Number(btn.dataset.idx)];
+          const nextIdx = (DAILY_STATUS_ORDER.indexOf(item.status) + 1) % DAILY_STATUS_ORDER.length;
+          item.status = DAILY_STATUS_ORDER[nextIdx];
+          saveEntries();
+          render();
+        } else if (action === 'add-daily-todo') {
+          const data = ensureDaily(toDateKey(appState.currentDate));
+          data.todos.push({ text: '', status: 'open' });
+          saveEntries();
+          render();
+        } else if (action === 'remove-daily-todo') {
+          const data = ensureDaily(toDateKey(appState.currentDate));
+          data.todos.splice(Number(btn.dataset.idx), 1);
+          saveEntries();
+          render();
+        } else if (action === 'daily-gym-effort') {
+          const data = ensureDaily(toDateKey(appState.currentDate));
+          const val = Number(btn.dataset.val);
+          data.gym.effort = data.gym.effort === val ? 0 : val;
+          saveEntries();
+          render();
+        } else if (action === 'daily-water') {
+          const data = ensureDaily(toDateKey(appState.currentDate));
+          const val = Number(btn.dataset.val);
+          data.vitals.water = data.vitals.water === val ? val - 1 : val;
+          saveEntries();
+          render();
+        } else if (action === 'daily-nutrition') {
+          const data = ensureDaily(toDateKey(appState.currentDate));
+          data.vitals.nutrition = data.vitals.nutrition === btn.dataset.val ? '' : btn.dataset.val;
+          saveEntries();
+          render();
+        } else if (action === 'daily-rate') {
+          const data = ensureDaily(toDateKey(appState.currentDate));
+          const cat = btn.dataset.cat;
+          const val = Number(btn.dataset.val);
+          data.ratings[cat] = data.ratings[cat] === val ? 0 : val;
+          saveEntries();
+          render();
+        }
+
+        // Weekly Actions
+        else if (action === 'jump-daily-from-week') {
+          appState.currentDate = parseDateKey(btn.dataset.date);
+          appState.activeTab = 'daily';
+          render();
+        } else if (action === 'toggle-weekly-matrix') {
+          const data = ensureWeekly(toWeekKey(appState.currentDate));
+          const row = btn.dataset.row;
+          const dayIdx = Number(btn.dataset.day);
+          data.matrix[row][dayIdx] = !data.matrix[row][dayIdx];
+          saveEntries();
+          render();
+        } else if (action === 'cycle-weekly-todo') {
+          const data = ensureWeekly(toWeekKey(appState.currentDate));
+          const item = data.masterTodos[Number(btn.dataset.idx)];
+          const nextIdx = (WEEKLY_STATUS_ORDER.indexOf(item.status) + 1) % WEEKLY_STATUS_ORDER.length;
+          item.status = WEEKLY_STATUS_ORDER[nextIdx];
+          saveEntries();
+          render();
+        } else if (action === 'add-weekly-todo') {
+          const data = ensureWeekly(toWeekKey(appState.currentDate));
+          data.masterTodos.push({ text: '', status: 'open' });
+          saveEntries();
+          render();
+        } else if (action === 'remove-weekly-todo') {
+          const data = ensureWeekly(toWeekKey(appState.currentDate));
+          data.masterTodos.splice(Number(btn.dataset.idx), 1);
+          saveEntries();
+          render();
+        }
+
+        // Monthly Actions
+        else if (action === 'select-month-cell') {
+          appState.selectedMonthDay = Number(btn.dataset.day);
+          render();
+        } else if (action === 'jump-daily-from-month') {
+          appState.currentDate = parseDateKey(btn.dataset.date);
+          appState.activeTab = 'daily';
+          render();
+        } else if (action === 'add-monthly-kd') {
+          const data = ensureMonthly(toMonthKey(appState.currentDate));
+          data.keyDates.push({ date: '', text: '', done: false });
+          saveEntries();
+          render();
+        } else if (action === 'remove-monthly-kd') {
+          const data = ensureMonthly(toMonthKey(appState.currentDate));
+          data.keyDates.splice(Number(btn.dataset.idx), 1);
+          saveEntries();
+          render();
+        } else if (action === 'toggle-monthly-habit') {
+          const data = ensureMonthly(toMonthKey(appState.currentDate));
+          const habit = btn.dataset.habit;
+          const dayIdx = Number(btn.dataset.day);
+          data.habits[habit][dayIdx] = !data.habits[habit][dayIdx];
+          saveEntries();
+          render();
+        }
+
+        // Backup / Export Actions
+        else if (action === 'export-json') {
+          exportJsonBackup();
+        } else if (action === 'export-csv') {
+          exportCsvBackup();
+        }
+      });
+
+      // Bottom Tab Bar Switching
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appState.activeTab = btn.dataset.tab;
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      // Header Date Navigation: Prev / Next / Today / Native Picker
+      document.getElementById('btn-prev').addEventListener('click', () => {
+        const d = new Date(appState.currentDate);
+        if (appState.activeTab === 'weekly') d.setDate(d.getDate() - 7);
+        else if (appState.activeTab === 'monthly') {
+          d.setMonth(d.getMonth() - 1);
+          appState.selectedMonthDay = 1;
+        } else d.setDate(d.getDate() - 1);
+        appState.currentDate = d;
+        render();
+      });
+
+      document.getElementById('btn-next').addEventListener('click', () => {
+        const d = new Date(appState.currentDate);
+        if (appState.activeTab === 'weekly') d.setDate(d.getDate() + 7);
+        else if (appState.activeTab === 'monthly') {
+          d.setMonth(d.getMonth() + 1);
+          appState.selectedMonthDay = 1;
+        } else d.setDate(d.getDate() + 1);
+        appState.currentDate = d;
+        render();
+      });
+
+      document.getElementById('btn-today').addEventListener('click', () => {
+        appState.currentDate = new Date();
+        appState.selectedMonthDay = appState.currentDate.getDate();
+        if (appState.activeTab === 'backup') appState.activeTab = 'daily';
+        render();
+        showToast('Jumped to Today');
+      });
+
+      document.getElementById('native-picker').addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        if (appState.activeTab === 'monthly') {
+          const [y, m] = e.target.value.split('-').map(Number);
+          appState.currentDate = new Date(y, m - 1, 1);
+          appState.selectedMonthDay = 1;
+        } else {
+          appState.currentDate = parseDateKey(e.target.value);
+        }
+        render();
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 12. JSON / CSV EXPORT & JSON IMPORT HANDLERS
+     * =========================================================================
+     */
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportJsonBackup() {
+      const payload = {
+        planner: 'Planner & Journal',
+        exportedAt: new Date().toISOString(),
+        entries: appState.entries
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `planner-journal-backup-${toDateKey(new Date())}.json`);
+      showToast('JSON Backup Downloaded');
+    }
+
+    function exportCsvBackup() {
+      const rows = [[
+        'Spread_Key', 'Spread_Type', 'Primary_Focus_Or_Theme',
+        'Tasks_Goals_NonNegotiables', 'Trackers_Vitals_Matrix',
+        'Journal_Highlights_Reflection', 'Ratings_Or_Totals'
+      ]];
+
+      Object.keys(appState.entries).sort().forEach(key => {
+        const item = appState.entries[key];
+        if (item.type === 'daily') {
+          const todos = (item.todos || []).filter(t => t.text).map(t => `${getStatusBadge(t.status).symbol} ${t.text}`).join(' | ');
+          const vitals = `FocusBlocks:${(item.focusBlocks || []).filter(Boolean).length}/6 | Water:${item.vitals?.water || 0}/8 | Sleep:${item.vitals?.sleepHrs || ''}h | Med:${item.vitals?.meditationMins || ''}m | Nutrition:${item.vitals?.nutrition || ''} | Gym:${item.gym?.split || ''} (Effort:${item.gym?.effort || 0}/5)`;
+          const journal = `Highlights: ${(item.highlights || []).filter(Boolean).join('; ')} | Journal: ${item.journal || ''} | Learnt: ${item.learnt || ''} | WentWell: ${item.reflection?.wentWell || ''} | Improve: ${item.reflection?.improveTomorrow || ''}`;
+          const ratings = `Work:${item.ratings?.work || 0}/10, Health:${item.ratings?.health || 0}/10, Knowledge:${item.ratings?.knowledge || 0}/10`;
+          rows.push([key, 'Daily', `MustDo: ${item.mustDo || ''} (Mood: ${item.mood || ''})`, todos, vitals, journal, ratings]);
+        } else if (item.type === 'weekly') {
+          const nns = (item.nonNegotiables || []).filter(n => n.text).map(n => `${n.done ? '[x]' : '[ ]'} ${n.text}`).join(' | ');
+          const todos = (item.masterTodos || []).filter(t => t.text).map(t => `${getStatusBadge(t.status).symbol} ${t.text}`).join(' | ');
+          const matrixStr = `GymDays:${(item.matrix?.gym || []).filter(Boolean).length}/7 | CleanFood:${(item.matrix?.cleanFood || []).filter(Boolean).length}/7 | MedSleep:${(item.matrix?.meditationSleep || []).filter(Boolean).length}/7 | Workouts:${item.gymSummary?.workoutsCompleted || ''}`;
+          const refl = `Wins: ${(item.highlights || []).filter(Boolean).join('; ')} | Learnt: ${item.learnt || ''} | WorkedWell: ${item.reflection?.workedWell || ''} | LostFocus: ${item.reflection?.lostFocus || ''} | Adj: ${item.reflection?.adjustment || ''}`;
+          const avg = item.manualAvgRating || calculateAutoWeeklyAvg(item.matrix || {}) || '';
+          rows.push([key, 'Weekly', 'Weekly Spread', `NonNeg: ${nns} || MasterTasks: ${todos}`, matrixStr, refl, `AvgRating: ${avg}/10`]);
+        } else if (item.type === 'monthly') {
+          const goals = (item.goals || []).filter(g => g.target).map(g => `${g.domain}: ${g.done ? '[x]' : '[ ]'} ${g.target}`).join(' | ');
+          const habits = `Gym:${(item.habits?.gym || []).filter(Boolean).length}/31 | Diet:${(item.habits?.diet || []).filter(Boolean).length}/31 | Sleep:${(item.habits?.sleep || []).filter(Boolean).length}/31 | Study:${(item.habits?.study || []).filter(Boolean).length}/31`;
+          const refl = `KnowledgeBank: ${item.knowledgeBank || ''} | BiggestWin: ${item.review?.biggestWin || ''} | KeyLesson: ${item.review?.keyLesson || ''} | NextShift: ${item.review?.nextMonthShift || ''}`;
+          rows.push([key, 'Monthly', item.theme || '', goals, habits, refl, '']);
+        }
+      });
+
+      const csvContent = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, `planner-journal-export-${toDateKey(new Date())}.csv`);
+      showToast('CSV Spreadsheet Downloaded');
+    }
+
+    function handleJsonImport(inputEl) {
+      const file = inputEl.files[0];
+      if (!file) return;
+      const modeEl = document.querySelector('input[name="import-mode"]:checked');
+      const mode = modeEl ? modeEl.value : 'merge';
+      const statusMsg = document.getElementById('import-status-msg');
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const imported = parsed.entries && typeof parsed.entries === 'object' ? parsed.entries : parsed;
+          if (!imported || typeof imported !== 'object') throw new Error('Invalid JSON structure');
+
+          if (mode === 'overwrite') {
+            appState.entries = imported;
+          } else {
+            appState.entries = { ...appState.entries, ...imported };
+          }
+          saveEntries();
+          render();
+          const count = Object.keys(imported).length;
+          if (statusMsg) {
+            statusMsg.textContent = `✓ Imported ${count} spread${count === 1 ? '' : 's'} (${mode} mode)!`;
+            statusMsg.className = 'text-xs text-center font-bold text-a5-sage block';
+          }
+          showToast(`Imported ${count} spreads`);
+        } catch (err) {
+          if (statusMsg) {
+            statusMsg.textContent = '✕ Invalid backup file. Please choose a valid JSON export.';
+            statusMsg.className = 'text-xs text-center font-bold text-rose-600 block';
+          }
+        }
+        inputEl.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    /**
+     * =========================================================================
+     * 13. GEMINI AI CHATBOT & REAL-TIME PLANNER MUTATION ENGINE
+     * =========================================================================
+     */
+    const GEMINI_KEY_STORAGE = 'a5_booklet_gemini_api_key_v1';
+
+    const aiState = {
+      isOpen: false,
+      isLoading: false,
+      messages: [
+        {
+          role: 'assistant',
+          text: 'Hi! I can fill out, update, or summarize your Daily, Weekly, and Monthly spreads in real time. Try saying: "Log 8h sleep, 6 glasses of water, and add Pack passport to my to-do list."'
+        }
+      ]
+    };
+
+    function getGeminiApiKey() {
+      try {
+        return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function openAiDrawer() {
+      aiState.isOpen = true;
+      updateAiContextBadge();
+      renderAiMessages();
+      const backdrop = document.getElementById('ai-drawer-backdrop');
+      const drawer = document.getElementById('ai-drawer');
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        drawer.classList.remove('translate-y-full');
+        drawer.setAttribute('aria-hidden', 'false');
+      });
+    }
+
+    function closeAiDrawer() {
+      aiState.isOpen = false;
+      const backdrop = document.getElementById('ai-drawer-backdrop');
+      const drawer = document.getElementById('ai-drawer');
+      backdrop.classList.add('opacity-0');
+      drawer.classList.add('translate-y-full');
+      drawer.setAttribute('aria-hidden', 'true');
+      setTimeout(() => {
+        if (!aiState.isOpen) backdrop.classList.add('hidden');
+      }, 250);
+    }
+
+    function updateAiContextBadge() {
+      const badge = document.getElementById('ai-context-badge');
+      if (!badge) return;
+      const d = appState.currentDate;
+      if (appState.activeTab === 'weekly') {
+        badge.textContent = `Context: Weekly Spread (${toWeekKey(d)})`;
+      } else if (appState.activeTab === 'monthly') {
+        badge.textContent = `Context: Monthly Spread (${toMonthKey(d)})`;
+      } else {
+        badge.textContent = `Context: Daily Spread (${toDateKey(d)})`;
+      }
+    }
+
+    function renderAiMessages() {
+      const box = document.getElementById('ai-chat-messages');
+      if (!box) return;
+      box.innerHTML = aiState.messages.map(m => {
+        const isUser = m.role === 'user';
+        return `
+          <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[86%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-2xs ${
+              isUser
+                ? 'bg-a5-accent text-white font-medium rounded-br-sm'
+                : 'bg-white border border-a5-border text-a5-ink rounded-bl-sm'
+            }">
+              ${esc(m.text).replace(/\n/g, '<br>')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (aiState.isLoading) {
+        box.innerHTML += `
+          <div class="flex justify-start">
+            <div class="rounded-2xl rounded-bl-sm px-3.5 py-2.5 bg-white border border-a5-border text-xs font-bold text-a5-muted flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-a5-accent animate-bounce"></span>
+              <span>Updating your planner...</span>
+            </div>
+          </div>
+        `;
+      }
+
+      box.scrollTop = box.scrollHeight;
+    }
+
+    /**
+     * Applies structured mutations returned by Gemini directly to Daily, Weekly,
+     * or Monthly spreads, persists to localStorage, and re-renders the active UI.
+     */
+    function applyPlannerMutations(mut) {
+      if (!mut || typeof mut !== 'object') return false;
+      let changed = false;
+
+      // 1. Optional Navigation (switch tab or jump to YYYY-MM-DD date)
+      if (mut.navigate) {
+        if (mut.navigate.date && /^\d{4}-\d{2}-\d{2}$/.test(mut.navigate.date)) {
+          appState.currentDate = parseDateKey(mut.navigate.date);
+          appState.selectedMonthDay = appState.currentDate.getDate();
+          changed = true;
+        }
+        if (['daily', 'weekly', 'monthly'].includes(mut.navigate.tab)) {
+          appState.activeTab = mut.navigate.tab;
+          changed = true;
+        }
+      }
+
+      // 2. Daily Spread Mutations
+      if (mut.daily && typeof mut.daily === 'object') {
+        const targetDateKey = (mut.daily.date && /^\d{4}-\d{2}-\d{2}$/.test(mut.daily.date))
+          ? mut.daily.date
+          : toDateKey(appState.currentDate);
+        const d = ensureDaily(targetDateKey);
+        const u = mut.daily;
+
+        if (typeof u.mood === 'string') d.mood = u.mood;
+        if (typeof u.mustDo === 'string') d.mustDo = u.mustDo;
+        if (typeof u.peakFocusWindow === 'string') d.peakFocusWindow = u.peakFocusWindow;
+        if (typeof u.distractionsAvoided === 'boolean') d.distractionsAvoided = u.distractionsAvoided;
+        if (typeof u.focusBlocksCompleted === 'number') {
+          const count = Math.max(0, Math.min(6, Math.round(u.focusBlocksCompleted)));
+          d.focusBlocks = Array.from({ length: 6 }, (_, i) => i < count);
+        }
+
+        // Todos: add, update/toggle existing, or replace
+        if (Array.isArray(u.addTodos)) {
+          u.addTodos.forEach(t => {
+            if (!t || !t.text) return;
+            const status = DAILY_STATUS_ORDER.includes(t.status) ? t.status : 'open';
+            const emptyIdx = d.todos.findIndex(row => !row.text.trim());
+            if (emptyIdx !== -1) {
+              d.todos[emptyIdx] = { text: t.text, status };
+            } else {
+              d.todos.push({ text: t.text, status });
+            }
+          });
+        }
+        if (Array.isArray(u.updateTodos)) {
+          u.updateTodos.forEach(upd => {
+            if (!upd) return;
+            let idx = typeof upd.index === 'number' ? upd.index : -1;
+            if (idx < 0 && upd.matchText) {
+              const needle = upd.matchText.toLowerCase();
+              idx = d.todos.findIndex(row => row.text.toLowerCase().includes(needle));
+            }
+            if (idx >= 0 && d.todos[idx]) {
+              if (typeof upd.text === 'string') d.todos[idx].text = upd.text;
+              if (DAILY_STATUS_ORDER.includes(upd.status)) d.todos[idx].status = upd.status;
+            }
+          });
+        }
+
+        // Gym & Physical Training
+        if (u.gym && typeof u.gym === 'object') {
+          if (typeof u.gym.split === 'string') d.gym.split = u.gym.split;
+          if (typeof u.gym.details === 'string') d.gym.details = u.gym.details;
+          if (typeof u.gym.effort === 'number') {
+            d.gym.effort = Math.max(0, Math.min(5, Math.round(u.gym.effort)));
+          }
+        }
+
+        // Vitals
+        if (u.vitals && typeof u.vitals === 'object') {
+          if (typeof u.vitals.water === 'number') {
+            d.vitals.water = Math.max(0, Math.min(8, Math.round(u.vitals.water)));
+          }
+          if (u.vitals.sleepHrs !== undefined && u.vitals.sleepHrs !== null) {
+            d.vitals.sleepHrs = String(u.vitals.sleepHrs);
+          }
+          if (u.vitals.meditationMins !== undefined && u.vitals.meditationMins !== null) {
+            d.vitals.meditationMins = String(u.vitals.meditationMins);
+          }
+          if (['Clean', 'Balanced', 'Off-plan', ''].includes(u.vitals.nutrition)) {
+            d.vitals.nutrition = u.vitals.nutrition;
+          }
+          if (typeof u.vitals.nutritionNotes === 'string') {
+            d.vitals.nutritionNotes = u.vitals.nutritionNotes;
+          }
+        }
+
+        // Highlights, Journal, Learnt, Reflection, Ratings
+        if (Array.isArray(u.highlights)) {
+          u.highlights.slice(0, 3).forEach((val, idx) => {
+            if (typeof val === 'string') d.highlights[idx] = val;
+          });
+        }
+        if (typeof u.journal === 'string') d.journal = u.journal;
+        if (typeof u.appendJournal === 'string' && u.appendJournal.trim()) {
+          d.journal = d.journal ? `${d.journal}\n${u.appendJournal}` : u.appendJournal;
+        }
+        if (typeof u.learnt === 'string') d.learnt = u.learnt;
+        if (u.reflection && typeof u.reflection === 'object') {
+          if (typeof u.reflection.wentWell === 'string') d.reflection.wentWell = u.reflection.wentWell;
+          if (typeof u.reflection.improveTomorrow === 'string') d.reflection.improveTomorrow = u.reflection.improveTomorrow;
+        }
+        if (u.ratings && typeof u.ratings === 'object') {
+          ['work', 'health', 'knowledge'].forEach(k => {
+            if (typeof u.ratings[k] === 'number') {
+              d.ratings[k] = Math.max(0, Math.min(10, Math.round(u.ratings[k])));
+            }
+          });
+        }
+        changed = true;
+      }
+
+      // 3. Weekly Spread Mutations
+      if (mut.weekly && typeof mut.weekly === 'object') {
+        const w = ensureWeekly(toWeekKey(appState.currentDate));
+        const u = mut.weekly;
+
+        if (u.manualAvgRating !== undefined && u.manualAvgRating !== null) {
+          w.manualAvgRating = String(u.manualAvgRating);
+        }
+        if (Array.isArray(u.nonNegotiables)) {
+          u.nonNegotiables.slice(0, 3).forEach((item, idx) => {
+            if (!item) return;
+            if (typeof item.text === 'string') w.nonNegotiables[idx].text = item.text;
+            if (typeof item.done === 'boolean') w.nonNegotiables[idx].done = item.done;
+          });
+        }
+        if (Array.isArray(u.addMasterTodos)) {
+          u.addMasterTodos.forEach(t => {
+            if (!t || !t.text) return;
+            const status = WEEKLY_STATUS_ORDER.includes(t.status) ? t.status : 'open';
+            const emptyIdx = w.masterTodos.findIndex(row => !row.text.trim());
+            if (emptyIdx !== -1) w.masterTodos[emptyIdx] = { text: t.text, status };
+            else w.masterTodos.push({ text: t.text, status });
+          });
+        }
+        if (Array.isArray(u.highlights)) {
+          u.highlights.slice(0, 3).forEach((val, idx) => {
+            if (typeof val === 'string') w.highlights[idx] = val;
+          });
+        }
+        if (u.gymSummary && typeof u.gymSummary === 'object') {
+          if (typeof u.gymSummary.workoutsCompleted === 'string') w.gymSummary.workoutsCompleted = u.gymSummary.workoutsCompleted;
+          if (typeof u.gymSummary.prsGains === 'string') w.gymSummary.prsGains = u.gymSummary.prsGains;
+        }
+        if (typeof u.learnt === 'string') w.learnt = u.learnt;
+        if (u.reflection && typeof u.reflection === 'object') {
+          if (typeof u.reflection.workedWell === 'string') w.reflection.workedWell = u.reflection.workedWell;
+          if (typeof u.reflection.lostFocus === 'string') w.reflection.lostFocus = u.reflection.lostFocus;
+          if (typeof u.reflection.adjustment === 'string') w.reflection.adjustment = u.reflection.adjustment;
+        }
+        changed = true;
+      }
+
+      // 4. Monthly Spread Mutations
+      if (mut.monthly && typeof mut.monthly === 'object') {
+        const m = ensureMonthly(toMonthKey(appState.currentDate));
+        const u = mut.monthly;
+
+        if (typeof u.theme === 'string') m.theme = u.theme;
+        if (Array.isArray(u.dayNotes)) {
+          if (!m.dayNotes) m.dayNotes = {};
+          u.dayNotes.forEach(dn => {
+            if (dn && typeof dn.day === 'number' && dn.day >= 1 && dn.day <= 31 && typeof dn.note === 'string') {
+              m.dayNotes[dn.day] = dn.note;
+            }
+          });
+        }
+        if (Array.isArray(u.addKeyDates)) {
+          u.addKeyDates.forEach(kd => {
+            if (!kd || !kd.text) return;
+            const emptyIdx = m.keyDates.findIndex(row => !row.text.trim());
+            const entry = { date: kd.date || '', text: kd.text, done: Boolean(kd.done) };
+            if (emptyIdx !== -1) m.keyDates[emptyIdx] = entry;
+            else m.keyDates.push(entry);
+          });
+        }
+        if (Array.isArray(u.goals)) {
+          u.goals.slice(0, 3).forEach((g, idx) => {
+            if (!g) return;
+            if (typeof g.target === 'string') m.goals[idx].target = g.target;
+            if (typeof g.done === 'boolean') m.goals[idx].done = g.done;
+          });
+        }
+        if (Array.isArray(u.habitCheckoffs)) {
+          u.habitCheckoffs.forEach(hc => {
+            if (hc && m.habits[hc.habit] && typeof hc.day === 'number' && hc.day >= 1 && hc.day <= 31) {
+              m.habits[hc.habit][hc.day - 1] = typeof hc.done === 'boolean' ? hc.done : true;
+            }
+          });
+        }
+        if (typeof u.knowledgeBank === 'string') m.knowledgeBank = u.knowledgeBank;
+        if (u.review && typeof u.review === 'object') {
+          if (typeof u.review.biggestWin === 'string') m.review.biggestWin = u.review.biggestWin;
+          if (typeof u.review.keyLesson === 'string') m.review.keyLesson = u.review.keyLesson;
+          if (typeof u.review.nextMonthShift === 'string') m.review.nextMonthShift = u.review.nextMonthShift;
+        }
+        changed = true;
+      }
+
+      if (changed) {
+        saveEntries();
+        render();
+        updateAiContextBadge();
+      }
+      return changed;
+    }
+
+    async function callGeminiWithRetry(payload, apiKey) {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const delays = [1000, 2000, 4000];
+
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if ((response.status === 429 || response.status >= 500) && attempt < delays.length) {
+              await new Promise(r => setTimeout(r, delays[attempt]));
+              continue;
+            }
+            const errBody = await response.json().catch(() => ({}));
+            throw new Error(errBody?.error?.message || `HTTP ${response.status}`);
+          }
+          return await response.json();
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+            continue;
+          }
+          throw err;
+        }
+      }
+    }
+
+    async function sendAiPrompt(userText) {
+      const trimmed = userText.trim();
+      if (!trimmed || aiState.isLoading) return;
+
+      aiState.messages.push({ role: 'user', text: trimmed });
+      aiState.isLoading = true;
+      renderAiMessages();
+
+      const todayKey = toDateKey(appState.currentDate);
+      const weekKey = toWeekKey(appState.currentDate);
+      const monthKey = toMonthKey(appState.currentDate);
+
+      const contextSnapshot = {
+        activeTab: appState.activeTab,
+        selectedDate: todayKey,
+        dailyData: ensureDaily(todayKey),
+        weeklyData: ensureWeekly(weekKey),
+        monthlyData: ensureMonthly(monthKey)
+      };
+
+      const systemPrompt = `You are the built-in Gemini AI Copilot inside the "Planner & Journal" mobile web app.
+Your job is to understand the user's natural-language prompt, inspect their current planner state, and return a JSON object containing:
+1. "reply": A warm, concise confirmation message explaining what you updated or answering their question.
+2. "mutations": An optional object with exact updates to apply to the planner state:
+   - "navigate": { "tab": "daily"|"weekly"|"monthly", "date": "YYYY-MM-DD" }
+   - "daily": {
+       "date": "YYYY-MM-DD",
+       "mood": string,
+       "focusBlocksCompleted": number (0..6),
+       "mustDo": string,
+       "peakFocusWindow": string,
+       "distractionsAvoided": boolean,
+       "addTodos": [{ "text": string, "status": "open"|"migrated"|"done"|"dropped" }],
+       "updateTodos": [{ "index": number, "matchText": string, "text": string, "status": "open"|"migrated"|"done"|"dropped" }],
+       "gym": { "split": string, "details": string, "effort": number (1..5) },
+       "vitals": { "water": number (0..8), "sleepHrs": string, "meditationMins": string, "nutrition": "Clean"|"Balanced"|"Off-plan", "nutritionNotes": string },
+       "highlights": [string, string, string],
+       "journal": string,
+       "appendJournal": string,
+       "learnt": string,
+       "reflection": { "wentWell": string, "improveTomorrow": string },
+       "ratings": { "work": number (1..10), "health": number (1..10), "knowledge": number (1..10) }
+     }
+   - "weekly": {
+       "manualAvgRating": string,
+       "nonNegotiables": [{ "text": string, "done": boolean }],
+       "addMasterTodos": [{ "text": string, "status": "open"|"migrated"|"done" }],
+       "highlights": [string, string, string],
+       "gymSummary": { "workoutsCompleted": string, "prsGains": string },
+       "learnt": string,
+       "reflection": { "workedWell": string, "lostFocus": string, "adjustment": string }
+     }
+   - "monthly": {
+       "theme": string,
+       "dayNotes": [{ "day": number (1..31), "note": string }],
+       "addKeyDates": [{ "date": string, "text": string, "done": boolean }],
+       "goals": [{ "target": string, "done": boolean }],
+       "habitCheckoffs": [{ "habit": "gym"|"diet"|"sleep"|"study", "day": number (1..31), "done": boolean }],
+       "knowledgeBank": string,
+       "review": { "biggestWin": string, "keyLesson": string, "nextMonthShift": string }
+     }
+Only include fields inside "mutations" that the user actually asked to change or populate. Always return valid JSON.`;
+
+      const payload = {
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: `Current Planner Context:\n${JSON.stringify(contextSnapshot)}\n\nUser Request:\n${trimmed}`
+              }
+            ]
+          }
+        ],
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        generationConfig: {
+          responseMimeType: 'application/json'
+        }
+      };
+
+      try {
+        const apiKey = getGeminiApiKey();
+        const result = await callGeminiWithRetry(payload, apiKey);
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('Empty response from Gemini');
+
+        const parsed = JSON.parse(rawText);
+        const didMutate = applyPlannerMutations(parsed.mutations);
+
+        aiState.messages.push({
+          role: 'assistant',
+          text: parsed.reply || (didMutate ? 'Done! Your planner has been updated.' : 'Got it!')
+        });
+        if (didMutate) showToast('✨ Planner updated by Gemini');
+      } catch (err) {
+        const needsKey = /API key|403|401|400/i.test(String(err.message));
+        aiState.messages.push({
+          role: 'assistant',
+          text: needsKey
+            ? `I couldn't connect to Gemini (${err.message}). Tap the ⚙️ gear icon at the top of this chat to paste your Gemini API key.`
+            : `Sorry, I hit a snag: ${err.message}. Please try again.`
+        });
+        if (needsKey) {
+          document.getElementById('ai-settings-panel')?.classList.remove('hidden');
+        }
+      } finally {
+        aiState.isLoading = false;
+        renderAiMessages();
+      }
+    }
+
+    function setupAiChatbot() {
+      const openBtn = document.getElementById('btn-open-ai');
+      const closeBtn = document.getElementById('btn-close-ai');
+      const backdrop = document.getElementById('ai-drawer-backdrop');
+      const settingsBtn = document.getElementById('btn-ai-settings');
+      const settingsPanel = document.getElementById('ai-settings-panel');
+      const keyInput = document.getElementById('input-gemini-key');
+      const saveKeyBtn = document.getElementById('btn-save-gemini-key');
+      const form = document.getElementById('ai-chat-form');
+      const promptInput = document.getElementById('ai-prompt-input');
+
+      keyInput.value = getGeminiApiKey();
+
+      openBtn.addEventListener('click', openAiDrawer);
+      closeBtn.addEventListener('click', closeAiDrawer);
+      backdrop.addEventListener('click', closeAiDrawer);
+
+      settingsBtn.addEventListener('click', () => {
+        settingsPanel.classList.toggle('hidden');
+      });
+
+      saveKeyBtn.addEventListener('click', () => {
+        try {
+          localStorage.setItem(GEMINI_KEY_STORAGE, keyInput.value.trim());
+          settingsPanel.classList.add('hidden');
+          showToast('Gemini API Key Saved');
+        } catch (e) {
+          showToast('Could not save key');
+        }
+      });
+
+      document.getElementById('ai-quick-chips').addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-ai-prompt]');
+        if (!chip) return;
+        sendAiPrompt(chip.dataset.aiPrompt);
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = promptInput.value;
+        promptInput.value = '';
+        sendAiPrompt(text);
+      });
+
+      promptInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          form.requestSubmit();
+        }
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 14. BOOTSTRAP APPLICATION
+     * =========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadEntries();
+      appState.selectedMonthDay = appState.currentDate.getDate();
+      setupEventListeners();
+      setupAiChatbot();
+      render();
+    });
+  </script>
+</body>
+</html>
